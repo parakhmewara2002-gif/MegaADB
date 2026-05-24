@@ -64,6 +64,7 @@ env/
 
 # ─── PyInstaller ───
 *.spec
+!MegaADB.spec
 *.exe
 *.app
 *.dmg

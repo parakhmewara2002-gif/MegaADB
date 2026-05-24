@@ -13,6 +13,18 @@
 
 ## ⚡ Quick install
 
+### Option A — Pre-built binary (no Python needed)
+
+Grab the latest release from **[Releases](https://github.com/uggamer/megaadb/releases)** and pick the file for your OS:
+
+| Platform | File | How to run |
+|---|---|---|
+| Windows 10/11 | `MegaADB_V7_K3AI_UGGAMER.exe` | Double-click |
+| Linux x86_64 | `MegaADB-x86_64.AppImage` | `chmod +x MegaADB-x86_64.AppImage && ./MegaADB-x86_64.AppImage` |
+| macOS 10.13+ | `MegaADB-macos.zip` | Unzip, drag `MegaADB.app` to `/Applications` |
+
+### Option B — From source (any platform)
+
 ```bash
 git clone https://github.com/uggamer/megaadb
 cd megaadb
@@ -20,7 +32,26 @@ pip install -r requirements.txt
 python MegaADB_V7_ULTRA_PRO.py
 ```
 
+### Option C — `pip install`
+
+```bash
+pip install megaadb
+python -m megaadb
+```
+
 Open the `🚀 Auto Setup` tab inside the app to auto-download `adb`, `fastboot` and install missing Python packages.
+
+---
+
+## 🏗 Build your own binary
+
+```bash
+make exe        # PyInstaller onefile  (Windows .exe / Linux ELF / macOS bin)
+make appimage   # Linux AppImage       (Linux only)
+make wheel      # sdist + wheel        (any platform)
+```
+
+Or call the helper directly: `python build_helper.py MyName` — it generates a `.spec` with Tcl/Tk bundled and all `megaadb.*` submodules wired as hidden imports.
 
 ---
 

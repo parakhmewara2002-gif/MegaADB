@@ -1,0 +1,216 @@
+name: Release
+
+# Triggered when a tag matching v*.*.* is pushed (e.g. v7.17.1) OR on demand.
+# Builds Windows .exe, Linux AppImage, macOS .app, then publishes them as
+# assets on the corresponding GitHub Release.
+on:
+  push:
+    tags:
+      - "v*.*.*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag to attach binaries to (e.g. v7.17.0)"
+        required: true
+
+permissions:
+  contents: write    # needed to upload Release assets
+
+jobs:
+  # ─────────────────────────────────────────────────────────────────
+  # Windows EXE (onefile)
+  # ─────────────────────────────────────────────────────────────────
+  windows:
+    name: Build · Windows · .exe
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip pyinstaller
+          # Runtime libs that the main file imports unconditionally — anything
+          # else is loaded lazily inside individual tab handlers.
+          pip install requests Pillow psutil "qrcode[pil]"
+
+      - name: Build EXE
+        run: python build_helper.py MegaADB_V7_K3AI_UGGAMER
+
+      - name: Sanity check artifact
+        shell: bash
+        run: |
+          test -f "dist/MegaADB_V7_K3AI_UGGAMER.exe" || (echo "EXE missing" && exit 1)
+          ls -lh dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: megaadb-windows-x64
+          path: dist/MegaADB_V7_K3AI_UGGAMER.exe
+          if-no-files-found: error
+
+  # ─────────────────────────────────────────────────────────────────
+  # Linux AppImage
+  # ─────────────────────────────────────────────────────────────────
+  linux:
+    name: Build · Linux · AppImage
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install Tk + FUSE2 (for appimagetool)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-tk fuse libfuse2
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip pyinstaller
+          pip install requests Pillow psutil "qrcode[pil]"
+
+      - name: Build AppImage
+        run: bash scripts/build_appimage.sh MegaADB_V7_K3AI_UGGAMER
+
+      - name: Sanity check artifact
+        run: |
+          ls -lh dist/
+          test -f dist/MegaADB-x86_64.AppImage
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: megaadb-linux-x86_64
+          path: dist/MegaADB-x86_64.AppImage
+          if-no-files-found: error
+
+  # ─────────────────────────────────────────────────────────────────
+  # macOS .app bundle (zipped)
+  # ─────────────────────────────────────────────────────────────────
+  macos:
+    name: Build · macOS · .app
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install build dependencies
+        run: |
+          python -m pip install --upgrade pip pyinstaller
+          pip install requests Pillow psutil "qrcode[pil]"
+
+      - name: Build macOS binary
+        run: python build_helper.py MegaADB_V7_K3AI_UGGAMER --onedir
+
+      - name: Wrap as .app bundle
+        run: |
+          set -e
+          APP="dist/MegaADB.app"
+          mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
+          cp -R dist/MegaADB_V7_K3AI_UGGAMER/* "$APP/Contents/MacOS/"
+          cat > "$APP/Contents/Info.plist" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict>
+            <key>CFBundleName</key><string>MegaADB</string>
+            <key>CFBundleDisplayName</key><string>MegaADB V7 ULTRA PRO</string>
+            <key>CFBundleExecutable</key><string>MegaADB_V7_K3AI_UGGAMER</string>
+            <key>CFBundleIdentifier</key><string>com.uggamer.megaadb</string>
+            <key>CFBundleVersion</key><string>7.17.0</string>
+            <key>CFBundleShortVersionString</key><string>7.17.0</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>LSMinimumSystemVersion</key><string>10.13</string>
+            <key>NSHighResolutionCapable</key><true/>
+          </dict>
+          </plist>
+          PLIST
+          cd dist && zip -qr MegaADB-macos.zip MegaADB.app
+          ls -lh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: megaadb-macos
+          path: dist/MegaADB-macos.zip
+          if-no-files-found: error
+
+  # ─────────────────────────────────────────────────────────────────
+  # Python wheel + sdist (for `pip install megaadb`)
+  # ─────────────────────────────────────────────────────────────────
+  wheel:
+    name: Build · Python wheel
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Build sdist + wheel
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+          ls -lh dist/
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: megaadb-python
+          path: |
+            dist/*.whl
+            dist/*.tar.gz
+          if-no-files-found: error
+
+  # ─────────────────────────────────────────────────────────────────
+  # Publish all artifacts to the GitHub Release for this tag
+  # ─────────────────────────────────────────────────────────────────
+  publish:
+    name: Publish to GitHub Release
+    needs: [windows, linux, macos, wheel]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v') || inputs.tag != ''
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: List downloaded artifacts
+        run: find artifacts -type f -exec ls -lh {} \;
+
+      - name: Upload binaries to release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ inputs.tag || github.ref_name }}
+          generate_release_notes: true
+          fail_on_unmatched_files: false
+          files: |
+            artifacts/megaadb-windows-x64/*
+            artifacts/megaadb-linux-x86_64/*
+            artifacts/megaadb-macos/*
+            artifacts/megaadb-python/*
+          body: |
+            ## MegaADB V7 ULTRA PRO — ${{ inputs.tag || github.ref_name }}
+
+            **Pre-built binaries** (no Python install needed):
+
+            | Platform | File | How to use |
+            |---|---|---|
+            | Windows 10/11 | `MegaADB_V7_K3AI_UGGAMER.exe` | Double-click to run |
+            | Linux (x86_64) | `MegaADB-x86_64.AppImage` | `chmod +x` and run |
+            | macOS 10.13+ | `MegaADB-macos.zip` | Unzip, drag `MegaADB.app` to Applications |
+
+            **Python users:** `pip install megaadb` (sdist + wheel attached).
+
+            See `CHANGELOG.md` for the full list of changes.
