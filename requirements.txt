@@ -1,0 +1,32 @@
+# ───────────────────────────────────────────────────────────
+# MegaADB v7.17 — Python dependencies
+# Pinned for reproducible installs. Use:  pip install -r requirements.txt
+# ───────────────────────────────────────────────────────────
+
+# ── Core (always required) ──
+requests>=2.31,<3
+Pillow>=10.0,<11
+psutil>=5.9,<6
+qrcode[pil]>=7.4,<9
+
+# ── Security / backup ──
+cryptography>=42.0,<46          # Backup Pro AES encryption
+
+# ── Reports ──
+reportlab>=4.0,<5               # Tutorial PDF export
+
+# ── AI Pro (optional — large download) ──
+pyttsx3>=2.90                   # Text-to-speech (Windows / Linux espeak)
+# pyaudio>=0.2.13               # voice recording (needs portaudio system dep)
+# openai-whisper>=20231117      # voice transcription (~1.5GB models)
+
+# ── Flashing tools (optional — auto-installed on first use) ──
+# edlclient>=4.0                # Qualcomm EDL 9008 (bkerler/edl)
+# payload-dumper>=1.2           # A/B OTA payload.bin extraction
+
+# ── Dev / packaging ──
+# pyinstaller>=6.0              # build standalone .exe / .app / binary
+# ruff>=0.4                     # linter
+# black>=24.0                   # formatter
+# pytest>=8.0                   # testing framework
+# mypy>=1.10                    # type checking

@@ -1,0 +1,93 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "megaadb"
+version = "7.17.0"
+description = "MegaADB Ultra Pro — Universal Android device management toolkit (47 tabs: flash, forensics, repair, AI, cloud, dev tools, antivirus, file manager)"
+readme = "README.md"
+license = {file = "LICENSE"}
+authors = [
+    {name = "UGGAMER", email = "noreply@megaadb.local"}
+]
+keywords = ["adb", "android", "fastboot", "edl", "mtk", "heimdall", "rom", "flash", "forensics", "root", "magisk", "scrcpy", "frp"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: X11 Applications",
+    "Environment :: Win32 (MS Windows)",
+    "Environment :: MacOS X",
+    "Intended Audience :: Developers",
+    "Intended Audience :: System Administrators",
+    "Intended Audience :: Information Technology",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: MacOS",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: System :: Hardware",
+    "Topic :: System :: Systems Administration",
+    "Topic :: Software Development :: Debuggers",
+    "Topic :: Utilities",
+]
+requires-python = ">=3.8"
+dependencies = [
+    "requests>=2.31,<3",
+    "Pillow>=10.0,<11",
+    "psutil>=5.9,<6",
+    "qrcode[pil]>=7.4,<9",
+    "cryptography>=42.0,<46",
+    "reportlab>=4.0,<5",
+    "pyttsx3>=2.90",
+]
+
+[project.optional-dependencies]
+voice = ["openai-whisper>=20231117", "pyaudio>=0.2.13"]
+flash = ["edlclient>=4.0", "payload-dumper>=1.2"]
+dev = ["ruff>=0.4", "black>=24.0", "pytest>=8.0", "mypy>=1.10", "pyinstaller>=6.0"]
+all = [
+    "openai-whisper>=20231117", "pyaudio>=0.2.13",
+    "edlclient>=4.0", "payload-dumper>=1.2",
+]
+
+[project.scripts]
+megaadb = "megaadb.__main__:main"
+
+[project.urls]
+Homepage = "https://github.com/uggamer/megaadb"
+Issues = "https://github.com/uggamer/megaadb/issues"
+Documentation = "https://github.com/uggamer/megaadb/wiki"
+Changelog = "https://github.com/uggamer/megaadb/blob/main/CHANGELOG.md"
+
+[tool.setuptools]
+# Currently a single-file app. Phase 2 refactor will switch to:
+# packages = ["megaadb"]
+py-modules = ["MegaADB_V7_ULTRA_PRO"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py38"
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "UP", "B", "C4", "SIM"]
+ignore = ["E501", "B008", "B028"]  # long lines OK, function defaults OK
+
+[tool.black]
+line-length = 120
+target-version = ["py38"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
+addopts = "-v --tb=short"
+
+[tool.mypy]
+python_version = "3.8"
+warn_return_any = false
+warn_unused_configs = true
+disallow_untyped_defs = false  # gradual typing

@@ -1,0 +1,86 @@
+# ─── MegaADB-specific ───
+# Backup file (created before our refactor)
+MegaADB_V7_ULTRA_PRO.py.backup
+*.backup
+
+# Runtime / scratch / cache folders
+adb_tools/
+_split_apk_tmp/
+_extracted_fw/
+_heimdall_scratch/
+_payload_out/
+_transfer_scratch/
+_fu_thumbs/
+_fu_edit/
+_extracted_fw/
+av_quarantine/
+av_scratch/
+shared/
+qr_share/
+plugins/__pycache__/
+backups/
+backup/
+
+# Saved state / prefs
+.megaadb_prefs
+.adb_snippets.json
+.device_profiles.json
+.webhooks.json
+.automation_rules.json
+.fp_bookmarks.json
+.fu_workspace.json
+repair_jobs.txt
+chat_history.json
+
+# AV scratch
+_preview
+_diff_a
+_diff_b
+_voice.wav
+test.keystore
+install_deps.sh
+install_deps.bat
+
+# Generated reports
+*report*.html
+*report*.csv
+*report*.txt
+hw_report_*.txt
+
+# ─── Python ───
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+dist/
+*.egg-info/
+*.egg
+.installed.cfg
+venv/
+.venv/
+env/
+
+# ─── PyInstaller ───
+*.spec
+*.exe
+*.app
+*.dmg
+*.deb
+*.AppImage
+
+# ─── Logs ───
+*.log
+logs/
+
+# ─── Editor ───
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db
+
+# ─── OS ───
+.DS_Store
+desktop.ini
