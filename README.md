@@ -306,7 +306,7 @@ Open an issue or PR.
 
 ## ⭐ Credits
 
-Built by **UGGAMER** with assistance from Claude (Anthropic).
+Built by **UGGAMER**.
 
 Powered by these excellent open-source tools:
 - [scrcpy](https://github.com/Genymobile/scrcpy) by Genymobile

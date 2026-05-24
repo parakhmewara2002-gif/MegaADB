@@ -33,7 +33,7 @@ mega/
 │   ├── config.py             # colors, fonts, paths, ADB_PATH
 │   ├── logging_setup.py
 │   ├── deps.py               # auto pip-install for optional libs
-│   ├── ai/core.py            # multi-provider AI (Anthropic, OpenAI, ...)
+│   ├── ai/core.py            # multi-provider AI client
 │   ├── ui/{widgets,theme,adb_core,tools}.py   # shared GUI helpers
 │   ├── autofix.py            # global try/except wrapper + recipes
 │   ├── state.py              # config / chat history / nicknames
