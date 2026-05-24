@@ -12,12 +12,12 @@
 | | Count | Notes |
 |---|---|---|
 | **Total tabs** in original app | 91 (47 baseline + 44 added in v7.1-v7.17) | |
-| **Extracted to package** | 63 | `src/megaadb/tabs/*.py` |
-| **Remaining in main file** | **28** | Mixed batch |
-| **Main file lines** | 16,857 (was 28,164) | |
+| **Extracted to package** | 68 | `src/megaadb/tabs/*.py` |
+| **Remaining in main file** | **23** | Mixed batch |
+| **Main file lines** | 14,741 (was 28,164) | |
 
 ```
-Progress: ███████████████████  69% of total tabs extracted
+Progress: ████████████████████░  75% of total tabs extracted
 ```
 
 ---
@@ -259,8 +259,8 @@ MegaADB's existing multi-provider `_ai_call`. Renamed mixin's version to
 ### Batch H (5 big new): ~2300 lines ✅ DONE
 ~~cell_radar, cam_mic_pc, dev_tools, cloud_remote, mtk_brom~~
 
-### Batch I (5 big new): ~2200 lines
-samsung_download, qualcomm_edl, auto_setup, disk_analyzer, repair_shop
+### Batch I (5 big new): ~2200 lines ✅ DONE
+~~samsung_download, qualcomm_edl, auto_setup, disk_analyzer, repair_shop~~
 
 ### Batch J (5 mega): ~3700 lines (the giants)
 files_pro, pc_antivirus, universal_flasher, files_ultra, k3_ai
@@ -380,5 +380,5 @@ file becomes a thin entry point (~200 lines).
 
 ---
 
-**Last updated**: 2026-05-24 — after 14 commits, 63 tabs extracted.
-**Latest commit**: `refactor(phase-2B): extract Batch H — 5 more tabs (63 of 91 — 69%)`
+**Last updated**: 2026-05-24 — after 15 commits, 68 tabs extracted.
+**Latest commit**: `refactor(phase-2B): extract Batch I — 5 more tabs (68 of 91 — 75%)`
