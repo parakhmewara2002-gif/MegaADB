@@ -6,7 +6,22 @@ Versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
-Nothing yet.
+### Added — Tab category icons
+- 20 hand-drawn cyberpunk category icons (files, apps, flash, repair,
+  security, diagnostics, devtools, ai, network, backup, comms,
+  multidevice, misc, settings, detector, automation, display,
+  bootloader, dashboard, generic) rendered programmatically via Pillow.
+- `scripts/build_tab_icons.py` — re-render anytime with
+  `python scripts/build_tab_icons.py` or `make tab-icons`. Outputs
+  24×24 PNG + 48×48 `@2x` variant per category into `assets/tabs/`.
+- `src/megaadb/ui/icons.py` (`IconsMixin`) — maps each of the 91 tabs
+  to a category and loads matching `tk.PhotoImage` with caching.
+  Three search paths (script dir, PyInstaller `_MEIPASS`, package
+  parent) so it works for the legacy script, the .exe bundle, and
+  `pip install megaadb`.
+- Main file wires the icon into both the lazy placeholder tab and the
+  real built tab — `image=` + `compound=tk.LEFT`. Falls back silently
+  to text-only if the package or PNG files are missing.
 
 ## [7.18.0] - 2026-05-24 — Full refactor + distribution pipeline 🎉
 
