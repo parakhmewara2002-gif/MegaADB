@@ -32,10 +32,10 @@ def _tab_modules():
 TAB_MODULES = list(_tab_modules())
 
 
-def test_tabs_package_has_88_files():
-    """Phase 2B extracted 88 tab mixin files."""
-    assert len(TAB_MODULES) == 88, \
-        f"Expected 88 tab mixin files, got {len(TAB_MODULES)}: {[n for n,_ in TAB_MODULES]}"
+def test_tabs_package_has_91_files():
+    """Phase 2B extracted 91 tab mixin files (one per registered notebook tab)."""
+    assert len(TAB_MODULES) == 91, \
+        f"Expected 91 tab mixin files, got {len(TAB_MODULES)}: {[n for n,_ in TAB_MODULES]}"
 
 
 @pytest.mark.parametrize("modname,cls_name", TAB_MODULES)
