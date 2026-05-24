@@ -6,10 +6,17 @@ Versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
-### Planned (Phase 2 refactor)
-- Split single 28k file into ~50 modules under `src/megaadb/`
+### Phase 2B in progress — tab extraction (3 of 47 done)
+Extracted as mixin classes under `src/megaadb/tabs/`:
+- ✅ `tabs/tutorial.py` (TutorialTabMixin) — 217 lines
+- ✅ `tabs/display_lab.py` (DisplayLabTabMixin) — 92 lines
+- ✅ `tabs/phone_servers.py` (PhoneServersTabMixin) — 172 lines
+- ⏳ 44 more tabs to migrate
+
+### Planned (rest of Phase 2 + later)
+- Continue tab-by-tab mixin extraction (Phase 2B chunks)
+- Extract `_btn`/`_log_widget`/`_adb` helpers to `megaadb/ui/` (Phase 2C)
 - Replace 101 broad `except Exception` with specific exceptions
-- Migrate `print` / `messagebox` debugging to `logging`
 - Unit tests under `tests/`
 - GitHub Actions CI (lint + test + build)
 

@@ -18,12 +18,25 @@ if os.path.isdir(_PKG_PATH) and _PKG_PATH not in sys.path:
 try:
     from megaadb.logging_setup import setup_logging, get_log_dir, log
     from megaadb.deps import auto_install_deps as _auto_install_deps
+    # Phase 2B: tab mixins (3 extracted so far)
+    from megaadb.tabs.tutorial import TutorialTabMixin
+    from megaadb.tabs.display_lab import DisplayLabTabMixin
+    from megaadb.tabs.phone_servers import PhoneServersTabMixin
+    _PKG_AVAILABLE = True
 except ImportError:
     # Fallback: package not installed — use inline definitions below
     setup_logging = None  # type: ignore
     get_log_dir = None    # type: ignore
     log = logging.getLogger("megaadb")  # type: ignore
     _auto_install_deps = None  # type: ignore
+    # Empty stubs so class definition still works
+    class TutorialTabMixin:  # type: ignore
+        pass
+    class DisplayLabTabMixin:  # type: ignore
+        pass
+    class PhoneServersTabMixin:  # type: ignore
+        pass
+    _PKG_AVAILABLE = False
 
 
 # ─────────────────────────────────────────
@@ -188,7 +201,11 @@ FONT_BIG = ("Consolas", 13, "bold")
 FONT_XL  = ("Consolas", 16, "bold")
 FONT_SM  = ("Consolas", 8)
 
-class MegaADB:
+class MegaADB(
+    TutorialTabMixin,
+    DisplayLabTabMixin,
+    PhoneServersTabMixin,
+):
     def __init__(self, root):
         self.root = root
         self.root.title(f"⚡ MegaADB Explorer {APP_VERSION} — ULTRA PRO  ·  UGGAMER")
@@ -23778,74 +23795,10 @@ FLASH:
             pass
 
     # ─── Display Lab ───
-    def _tab_display_lab(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="🖥 Display Lab")
-        tk.Label(frame, text="🖥 Display Lab — DPI / Refresh / Color",
-                 bg=BG, fg=GREEN, font=FONT_BIG).pack(pady=(10,2))
-
-        d1 = tk.Frame(frame, bg=PANEL, padx=10, pady=6); d1.pack(fill="x", padx=10, pady=4)
-        tk.Label(d1, text="📏 DPI:", bg=PANEL, fg=BLUE, font=FONT_B).pack(side="left", padx=4)
-        self.dl_dpi = tk.StringVar(value="420")
-        tk.Entry(d1, textvariable=self.dl_dpi, bg=ENTRY_BG, fg=TEXT,
-                 font=FONT, width=6).pack(side="left", padx=2)
-        self._btn(d1, "Apply DPI", lambda: self._dl_set_dpi(), "G.TButton").pack(side="left", padx=2)
-        self._btn(d1, "Reset DPI", lambda: self._adb(["shell","wm","density","reset"],10), "Y.TButton").pack(side="left", padx=2)
-        self._btn(d1, "Show current",
-                  lambda: self._dl_show_dpi(), "B.TButton").pack(side="left", padx=2)
-
-        d2 = tk.Frame(frame, bg=PANEL, padx=10, pady=6); d2.pack(fill="x", padx=10, pady=4)
-        tk.Label(d2, text="🔄 Refresh rate:", bg=PANEL, fg=BLUE, font=FONT_B).pack(side="left", padx=4)
-        for hz in (60, 90, 120, 144):
-            self._btn(d2, f"{hz}Hz", lambda h=hz: self._dl_set_refresh(h), "B.TButton").pack(side="left", padx=2)
-        self._btn(d2, "Show modes",
-                  lambda: self._dl_show_modes(), "G.TButton").pack(side="left", padx=2)
-
-        d3 = tk.Frame(frame, bg=PANEL, padx=10, pady=6); d3.pack(fill="x", padx=10, pady=4)
-        tk.Label(d3, text="🎨 Color:", bg=PANEL, fg=BLUE, font=FONT_B).pack(side="left", padx=4)
-        self._btn(d3, "Night mode ON",
-                  lambda: self._adb(["shell","cmd","uimode","night","yes"]), "Y.TButton").pack(side="left", padx=2)
-        self._btn(d3, "Night mode OFF",
-                  lambda: self._adb(["shell","cmd","uimode","night","no"]), "B.TButton").pack(side="left", padx=2)
-        self._btn(d3, "Grayscale ON",
-                  lambda: self._adb(["shell","settings","put","secure","accessibility_display_daltonizer_enabled","1"]), "R.TButton").pack(side="left", padx=2)
-        self._btn(d3, "Grayscale OFF",
-                  lambda: self._adb(["shell","settings","put","secure","accessibility_display_daltonizer_enabled","0"]), "G.TButton").pack(side="left", padx=2)
-
-        d4 = tk.Frame(frame, bg=PANEL, padx=10, pady=6); d4.pack(fill="x", padx=10, pady=4)
-        tk.Label(d4, text="📐 Resolution:", bg=PANEL, fg=BLUE, font=FONT_B).pack(side="left", padx=4)
-        self.dl_res = tk.StringVar(value="1080x2400")
-        tk.Entry(d4, textvariable=self.dl_res, bg=ENTRY_BG, fg=TEXT,
-                 font=FONT, width=14).pack(side="left", padx=2)
-        self._btn(d4, "Apply", lambda: self._dl_set_res(), "G.TButton").pack(side="left", padx=2)
-        self._btn(d4, "Reset", lambda: self._adb(["shell","wm","size","reset"]), "Y.TButton").pack(side="left", padx=2)
-
-        lf, self.dl_log = self._log_widget(frame); lf.pack(fill="both", expand=True, padx=10, pady=(4,8))
-
-    def _dl_set_dpi(self):
-        d = self.dl_dpi.get().strip()
-        if d.isdigit():
-            self._adb(["shell","wm","density",d], timeout=8)
-            self._log(self.dl_log, f"📏 DPI → {d}\n", GREEN)
-
-    def _dl_show_dpi(self):
-        out, _, _ = self._adb(["shell","wm","density"], timeout=8)
-        self._log(self.dl_log, out + "\n", BLUE)
-
-    def _dl_set_refresh(self, hz):
-        self._adb(["shell","settings","put","system","peak_refresh_rate", str(hz)], timeout=8)
-        self._adb(["shell","settings","put","system","min_refresh_rate", str(hz)], timeout=8)
-        self._log(self.dl_log, f"🔄 Refresh → {hz}Hz\n", GREEN)
-
-    def _dl_show_modes(self):
-        out, _, _ = self._adb(["shell","dumpsys","display","|","grep","-i","mode\\|fps\\|hz"], timeout=10)
-        self._show_popup("🔄 Display modes", out or "(empty)")
-
-    def _dl_set_res(self):
-        r = self.dl_res.get().strip()
-        if "x" in r:
-            self._adb(["shell","wm","size", r], timeout=8)
-            self._log(self.dl_log, f"📐 Resolution → {r}\n", GREEN)
+    # ─── Display Lab tab extracted to megaadb.tabs.display_lab (Phase 2B) ──
+    # See: src/megaadb/tabs/display_lab.py
+    # Methods: _tab_display_lab, _dl_set_dpi, _dl_show_dpi, _dl_set_refresh,
+    #          _dl_show_modes, _dl_set_res
 
     # ═══════════════════════════════════════════════════════════════════════
     #  v7.11 — BATCH D: TV/WATCH/IOT / CAMERA PRO / TUTORIAL / MULTI-PHONE
@@ -24083,184 +24036,10 @@ FLASH:
         threading.Thread(target=_do, daemon=True).start()
 
     # ─── Tutorial + Cheat Sheet ───
-    def _tab_tutorial(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="📖 Tutorial")
-        tk.Label(frame, text="📖 ADB Tutorial + Cheat Sheet",
-                 bg=BG, fg=GREEN, font=FONT_BIG).pack(pady=(10,2))
-
-        # Cheat sheet sections
-        tu = tk.Frame(frame, bg=BG3, pady=4); tu.pack(fill="x", padx=10, pady=4)
-        for label, content in [
-            ("📱 Device basics", "📱 Device basics"),
-            ("📦 Apps", "📦 Apps"),
-            ("📂 Files", "📂 Files"),
-            ("🛠 Shell", "🛠 Shell"),
-            ("🔌 Network", "🔌 Network"),
-            ("🔥 Fastboot", "🔥 Fastboot"),
-            ("🧪 Debugging", "🧪 Debugging"),
-        ]:
-            self._btn(tu, label, lambda c=content: self._tu_show(c), "B.TButton").pack(side="left", padx=2)
-
-        tu2 = tk.Frame(frame, bg=BG3, pady=4); tu2.pack(fill="x", padx=10, pady=4)
-        self._btn(tu2, "💾 Export PDF cheat sheet",
-                  lambda: self._tu_export_pdf(), "G.TButton").pack(side="left", padx=2)
-        self._btn(tu2, "📖 Full ADB man page",
-                  lambda: self._tu_man(), "Y.TButton").pack(side="left", padx=2)
-        self._btn(tu2, "🎓 Interactive walkthrough",
-                  lambda: self._tu_walkthrough(), "P.TButton").pack(side="left", padx=2)
-
-        lf, self.tu_log = self._log_widget(frame); lf.pack(fill="both", expand=True, padx=10, pady=(4,8))
-        # Default content
-        self._tu_show("📱 Device basics")
-
-    TU_CONTENT = {
-        "📱 Device basics": """📱 DEVICE BASICS
-─────────────────────────────────────
-adb devices                  # list connected
-adb -s <serial> shell        # target specific device
-adb wait-for-device          # block until ready
-adb reboot                   # normal reboot
-adb reboot recovery          # to recovery
-adb reboot bootloader        # to fastboot
-adb reboot download          # Samsung Odin mode
-adb reboot edl               # Qualcomm 9008
-adb get-state                # device/offline/unauthorized
-adb get-serialno             # show serial
-adb root                     # restart adbd as root (eng builds)
-""",
-        "📦 Apps": """📦 APPS
-─────────────────────────────────────
-adb shell pm list packages          # all packages
-adb shell pm list packages -3       # 3rd-party only
-adb shell pm list packages -s       # system only
-adb shell pm path <pkg>             # APK path on device
-adb install -r app.apk              # install/reinstall
-adb install -g app.apk              # auto-grant all perms
-adb uninstall <pkg>                 # remove
-adb uninstall --user 0 <pkg>        # remove for user 0 only
-adb shell am start -n <pkg>/<class> # launch activity
-adb shell am force-stop <pkg>       # kill app
-adb shell pm clear <pkg>            # clear app data
-adb shell pm disable-user <pkg>     # disable app
-""",
-        "📂 Files": """📂 FILES
-─────────────────────────────────────
-adb push local remote               # PC → phone
-adb pull remote local               # phone → PC
-adb shell ls -la /sdcard/           # list
-adb shell mkdir /sdcard/foo         # create dir
-adb shell rm /sdcard/file           # delete file
-adb shell rm -rf /sdcard/dir        # recursive delete
-adb shell mv old new                # move
-adb shell cp src dst                # copy
-adb shell df -h                     # disk usage
-adb shell du -sh /sdcard            # size of dir
-""",
-        "🛠 Shell": """🛠 SHELL
-─────────────────────────────────────
-adb shell <cmd>                     # one-shot
-adb shell                           # interactive
-adb shell su                        # become root (needs Magisk)
-adb shell getprop ro.product.model  # device model
-adb shell setprop key value         # set property
-adb shell input text "hello"        # type text
-adb shell input tap 500 1000        # tap at coords
-adb shell input swipe x1 y1 x2 y2 ms # swipe gesture
-adb shell input keyevent KEYCODE_*  # press key
-adb shell screencap /sdcard/s.png   # screenshot
-adb shell screenrecord /sdcard/v.mp4 # record screen
-""",
-        "🔌 Network": """🔌 NETWORK
-─────────────────────────────────────
-adb tcpip 5555                      # listen on TCP/IP
-adb connect <ip>:5555               # connect wirelessly
-adb disconnect                      # disconnect all
-adb forward tcp:8080 tcp:80         # PC:8080 → phone:80
-adb reverse tcp:3000 tcp:3000       # phone:3000 → PC:3000
-adb shell ip addr                   # phone IP
-adb shell ping 8.8.8.8              # ping
-adb shell cmd wifi list-scan-results # WiFi scan
-""",
-        "🔥 Fastboot": """🔥 FASTBOOT
-─────────────────────────────────────
-fastboot devices                    # list
-fastboot reboot                     # reboot
-fastboot reboot-bootloader          # stay in fastboot
-fastboot flash <part> <img>         # flash partition
-fastboot flashing unlock            # unlock bootloader (wipes)
-fastboot flashing lock              # re-lock
-fastboot oem unlock                 # OEM unlock
-fastboot -w                         # erase userdata + cache
-fastboot erase <part>               # erase partition
-fastboot getvar all                 # all bootloader vars
-""",
-        "🧪 Debugging": """🧪 DEBUGGING
-─────────────────────────────────────
-adb logcat                          # stream logs
-adb logcat -c                       # clear log buffer
-adb logcat -d                       # dump and exit
-adb logcat *:E                      # errors only
-adb logcat -s MyTag                 # filter by tag
-adb bugreport                       # full bugreport.zip
-adb shell dumpsys                   # all system info
-adb shell dumpsys battery           # battery info
-adb shell dumpsys meminfo <pkg>     # app memory
-adb shell top                       # process list
-adb shell ps -A                     # all processes
-""",
-    }
-
-    def _tu_show(self, key):
-        self._log(self.tu_log, "\n" + self.TU_CONTENT.get(key, "?"), BLUE)
-
-    def _tu_export_pdf(self):
-        dest = filedialog.asksaveasfilename(defaultextension=".pdf", initialfile="adb_cheatsheet.pdf")
-        if not dest: return
-        try:
-            from reportlab.pdfgen import canvas as _rc
-            from reportlab.lib.pagesizes import A4
-            c = _rc.Canvas(dest, pagesize=A4)
-            c.setFont("Courier", 9)
-            y = 800
-            c.setFont("Courier-Bold", 14)
-            c.drawString(50, y, "MegaADB Cheat Sheet"); y -= 20
-            c.setFont("Courier", 8)
-            for k, v in self.TU_CONTENT.items():
-                if y < 80:
-                    c.showPage(); c.setFont("Courier", 8); y = 800
-                c.setFont("Courier-Bold", 10); c.drawString(50, y, k); y -= 14
-                c.setFont("Courier", 8)
-                for line in v.splitlines():
-                    if y < 80: c.showPage(); c.setFont("Courier", 8); y = 800
-                    c.drawString(50, y, line[:100]); y -= 11
-                y -= 10
-            c.save()
-            messagebox.showinfo("💾", f"PDF saved: {dest}")
-        except ImportError:
-            messagebox.showerror("❌","Install: pip install reportlab")
-        except Exception as e:
-            messagebox.showerror("❌", str(e))
-
-    def _tu_man(self):
-        try:
-            r = subprocess.run([ADB_PATH,"--help"], capture_output=True, text=True, timeout=10, creationflags=_NO_WINDOW)
-            self._show_popup("📖 adb --help", r.stdout or r.stderr)
-        except Exception as e:
-            messagebox.showerror("❌", str(e))
-
-    def _tu_walkthrough(self):
-        steps = [
-            "1. Enable Developer Options: Settings → About → tap Build Number 7x",
-            "2. Enable USB Debugging: Dev Options → USB Debugging",
-            "3. Connect USB cable → Allow on phone dialog",
-            "4. Run: adb devices  → should see your device",
-            "5. Try: adb shell getprop ro.product.model",
-            "6. List apps: adb shell pm list packages",
-            "7. Screenshot: adb shell screencap /sdcard/s.png && adb pull /sdcard/s.png",
-            "8. Done! Now explore tabs above.",
-        ]
-        self._log(self.tu_log, "\n\n🎓 Walkthrough:\n" + "\n".join(f"  {s}" for s in steps) + "\n", GREEN)
+    # ─── Tutorial tab extracted to megaadb.tabs.tutorial (Phase 2B) ──
+    # See: src/megaadb/tabs/tutorial.py
+    # Methods: _tab_tutorial, _tu_show, _tu_export_pdf, _tu_man, _tu_walkthrough
+    # Class attribute: TU_CONTENT
 
     # ─── Multi-Phone Direct Transfer ───
     def _tab_multi_transfer(self):
@@ -24413,150 +24192,10 @@ adb shell ps -A                     # all processes
     #  v7.12 — BATCH E: PHONE SERVERS / MINI TOOLS / NOTIFICATIONS / WEBHOOK
     # ═══════════════════════════════════════════════════════════════════════
 
-    # ─── Phone Servers (HTTP / FTP / SMB / WebDAV) ───
-    def _tab_phone_servers(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="🖧 Phone Servers")
-        tk.Label(frame, text="🖧 Phone-as-Server (HTTP / FTP / SMB / WebDAV)",
-                 bg=BG, fg=GREEN, font=FONT_BIG).pack(pady=(10,2))
-        tk.Label(frame, text="Phone ko server bana do — PC se browser/explorer mein files dekho",
-                 bg=BG, fg=SUBTEXT, font=FONT_SM).pack(pady=(0,8))
-
-        # PC-side HTTP server hosting phone files (simplest, no app install needed)
-        h1 = tk.Frame(frame, bg=PANEL, padx=10, pady=6); h1.pack(fill="x", padx=10, pady=4)
-        tk.Label(h1, text="🌐 PC-hosted HTTP for pulled folder:", bg=PANEL, fg=BLUE, font=FONT_B).pack(anchor="w")
-        self.ps_share = tk.StringVar(value=os.path.join(os.path.dirname(os.path.abspath(__file__)), "shared"))
-        self.ps_port = tk.StringVar(value="8000")
-        hr = tk.Frame(h1, bg=PANEL); hr.pack(fill="x", pady=2)
-        tk.Label(hr, text="Folder:", bg=PANEL, fg=TEXT, font=FONT).pack(side="left")
-        tk.Entry(hr, textvariable=self.ps_share, bg=ENTRY_BG, fg=TEXT,
-                 font=FONT, width=40).pack(side="left", padx=2, fill="x", expand=True)
-        tk.Label(hr, text="Port:", bg=PANEL, fg=TEXT, font=FONT).pack(side="left", padx=(4,2))
-        tk.Entry(hr, textvariable=self.ps_port, bg=ENTRY_BG, fg=TEXT,
-                 font=FONT, width=6).pack(side="left")
-        hb = tk.Frame(h1, bg=PANEL); hb.pack(fill="x", pady=4)
-        self._btn(hb, "▶ Start HTTP server (PC)",
-                  lambda: self._ps_http_start(), "G.TButton").pack(side="left", padx=2)
-        self._btn(hb, "⏹ Stop",
-                  lambda: self._ps_http_stop(), "R.TButton").pack(side="left", padx=2)
-        self._btn(hb, "📥 Pull phone files to share folder",
-                  lambda: self._ps_pull_to_share(), "B.TButton").pack(side="left", padx=2)
-
-        # Phone-side HTTP via 'python -m http.server' (needs Termux or Python on Android)
-        h2 = tk.Frame(frame, bg=PANEL, padx=10, pady=6); h2.pack(fill="x", padx=10, pady=4)
-        tk.Label(h2, text="📱 Phone-hosted simple HTTP (needs Termux/Python):", bg=PANEL, fg=BLUE, font=FONT_B).pack(anchor="w")
-        hb2 = tk.Frame(h2, bg=PANEL); hb2.pack(fill="x", pady=4)
-        self._btn(hb2, "▶ Start (Termux Python)",
-                  lambda: self._ps_phone_http_start(), "G.TButton").pack(side="left", padx=2)
-        self._btn(hb2, "⏹ Stop",
-                  lambda: self._ps_phone_http_stop(), "R.TButton").pack(side="left", padx=2)
-        self._btn(hb2, "📋 Show phone IP",
-                  lambda: self._ps_phone_ip(), "B.TButton").pack(side="left", padx=2)
-        self._btn(hb2, "📖 SMB/FTP/WebDAV setup guide",
-                  lambda: self._ps_setup_guide(), "Y.TButton").pack(side="left", padx=2)
-
-        lf, self.ps_log = self._log_widget(frame); lf.pack(fill="both", expand=True, padx=10, pady=(4,8))
-        self._ps_http_proc = None
-        self._ps_phone_http_running = False
-
-    def _ps_http_start(self):
-        d = self.ps_share.get()
-        port = self.ps_port.get()
-        os.makedirs(d, exist_ok=True)
-        if self._ps_http_proc:
-            messagebox.showinfo("▶","Already running"); return
-        try:
-            import http.server
-            import socketserver
-            handler = http.server.SimpleHTTPRequestHandler
-            os.chdir(d)
-            self._ps_http_proc = socketserver.TCPServer(("0.0.0.0", int(port)), handler)
-            threading.Thread(target=self._ps_http_proc.serve_forever, daemon=True).start()
-            # Get PC LAN IP
-            import socket as _s
-            ip = _s.gethostbyname(_s.gethostname())
-            self._log(self.ps_log, f"▶ HTTP on http://{ip}:{port}/  (sharing {d})\n", GREEN)
-        except Exception as e:
-            self._log(self.ps_log, f"❌ {e}\n", RED)
-
-    def _ps_http_stop(self):
-        if self._ps_http_proc:
-            try:
-                self._ps_http_proc.shutdown()
-                self._ps_http_proc.server_close()
-            except Exception: pass
-            self._ps_http_proc = None
-            self._log(self.ps_log, "⏹ HTTP stopped\n", RED)
-
-    def _ps_pull_to_share(self):
-        path = simpledialog.askstring("Pull","Phone path (e.g. /sdcard/Download):", parent=self.root, initialvalue="/sdcard/Download")
-        if not path: return
-        d = self.ps_share.get()
-        os.makedirs(d, exist_ok=True)
-        def _do():
-            self._start_prog()
-            self._adb(["pull", path, d], timeout=600)
-            self._log(self.ps_log, f"📥 Pulled {path} → {d}\n", GREEN)
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _ps_phone_http_start(self):
-        # Assumes Python installed via Termux
-        if self._ps_phone_http_running:
-            messagebox.showinfo("▶","Already running"); return
-        self._ps_phone_http_running = True
-        def _run():
-            self._adb(["shell","cd /sdcard && python -m http.server 8888 &"], timeout=8)
-            self._log(self.ps_log, "▶ Phone HTTP on :8888 (Termux Python needed)\n", GREEN)
-        threading.Thread(target=_run, daemon=True).start()
-
-    def _ps_phone_http_stop(self):
-        self._adb(["shell","pkill","-f","http.server"], timeout=8)
-        self._ps_phone_http_running = False
-        self._log(self.ps_log, "⏹ Phone HTTP stopped\n", RED)
-
-    def _ps_phone_ip(self):
-        out, _, _ = self._adb(["shell","ip","-f","inet","addr","show","wlan0"], timeout=10)
-        import re as _re
-        m = _re.search(r"inet (\d+\.\d+\.\d+\.\d+)", out or "")
-        ip = m.group(1) if m else "?"
-        self._log(self.ps_log, f"📋 Phone IP: {ip}\n", BLUE)
-
-    def _ps_setup_guide(self):
-        guide = """📖 Phone Server Setup
-═══════════════════════════════
-
-━━━ HTTP (simplest) ━━━
-  Already done above — PC hosts a folder
-
-━━━ HTTP on phone via Termux ━━━
-  1. Install Termux from F-Droid
-  2. pkg install python
-  3. cd /sdcard
-  4. python -m http.server 8888
-  5. Browser: http://<phone-ip>:8888/
-
-━━━ FTP (Termux) ━━━
-  pkg install python pyftpdlib
-  python -m pyftpdlib -p 21 -w
-
-━━━ SMB (Android app) ━━━
-  Install: Solid Explorer, X-plore (built-in SMB server)
-  Or via Termux:
-    pkg install samba
-    Configure /etc/samba/smb.conf
-
-━━━ WebDAV (Android app) ━━━
-  Install: WebDAV Server (free apps on F-Droid)
-  Set port + folder
-  PC: mount via Windows Explorer (\\\\<ip>) or Files app
-
-━━━ Network throughput ━━━
-  WiFi: 50-300 Mbps depending on router
-  USB tether: 30-50 Mbps
-  USB-C 3.x adb push: 100+ MB/s
-"""
-        self._show_popup("📖 Phone Server Setup", guide)
+    # ─── Phone Servers tab extracted to megaadb.tabs.phone_servers (Phase 2B) ──
+    # See: src/megaadb/tabs/phone_servers.py
+    # Methods: _tab_phone_servers, _ps_http_start, _ps_http_stop, _ps_pull_to_share,
+    #          _ps_phone_http_start, _ps_phone_http_stop, _ps_phone_ip, _ps_setup_guide
 
     # ─── Mini Tools ───
     def _tab_mini_tools(self):
