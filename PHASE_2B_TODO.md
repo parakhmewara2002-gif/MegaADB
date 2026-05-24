@@ -12,12 +12,12 @@
 | | Count | Notes |
 |---|---|---|
 | **Total tabs** in original app | 91 (47 baseline + 44 added in v7.1-v7.17) | |
-| **Extracted to package** | 48 | `src/megaadb/tabs/*.py` |
-| **Remaining in main file** | **43** | Mixed batch |
-| **Main file lines** | 21,343 (was 28,164) | |
+| **Extracted to package** | 53 | `src/megaadb/tabs/*.py` |
+| **Remaining in main file** | **38** | Mixed batch |
+| **Main file lines** | 20,310 (was 28,164) | |
 
 ```
-Progress: ███████████████      53% of total tabs extracted
+Progress: ████████████████     58% of total tabs extracted
 ```
 
 ---
@@ -152,18 +152,20 @@ git commit -m "refactor(phase-2B): extract <name> tab (<NEW_COUNT> of 91 — <PC
 
 ## 📋 Remaining 68 tabs (alphabetical)
 
-### Already extracted ✅ (48 tabs in `src/megaadb/tabs/`)
+### Already extracted ✅ (53 tabs in `src/megaadb/tabs/`)
 app_locker, auto_backup, automation, apk_builder, apk_re, autofix_center,
 backup_pro, backup_restore, battery, battery_lab, bridge, camera_pro,
 cmd_history, crash_analyzer, dashboard, device_farm, device_info,
 display, display_lab, exe_builder, game_booster, live_monitor,
 magisk_patcher, malware_scanner, mini_tools, multi_device,
-multi_transfer, network, notes, notif_history, pdf_reports, performance,
-permission_manager, phone_servers, photo_transfer, profiler, scrcpy_pro,
-security, sms_backup_pro, sms_contacts, split_apk, stalkerware, thermal,
-tutorial, tv_watch_iot, web_remote, webhook, wifi_connect
+multi_transfer, net_monitor, network, network_suite, notes,
+notif_history, pdf_reports, performance, permission_manager,
+phone_servers, photo_transfer, profiler, root_modules, scrcpy_pro,
+security, sms_backup_pro, sms_contacts, split_apk, stalkerware,
+storage_privacy, thermal, tutorial, tv_watch_iot, usb_mode_detector,
+web_remote, webhook, wifi_connect
 
-### Remaining ⏳ (43 tabs)
+### Remaining ⏳ (38 tabs)
 
 #### Original baseline (44 tabs from v7.0 — mostly small-medium, 50-200 lines each)
 
@@ -243,8 +245,8 @@ Start with **small + simple** tabs to build momentum, then tackle big complex on
 ### Batch E (5 medium): ~1200 lines ✅ DONE
 ~~pdf_reports, auto_backup, crash_analyzer, sms_backup_pro, web_remote~~
 
-### Batch F (5 new medium): ~1100 lines
-usb_mode_detector, root_modules, net_monitor, storage_privacy, network_suite
+### Batch F (5 new medium): ~1100 lines ✅ DONE
+~~usb_mode_detector, root_modules, net_monitor, storage_privacy, network_suite~~
 
 ### Batch G (5 new medium): ~1500 lines
 power_user, ai_pro, mods_editor, hardware_test, forensics
@@ -373,5 +375,5 @@ file becomes a thin entry point (~200 lines).
 
 ---
 
-**Last updated**: 2026-05-24 — after 11 commits, 48 tabs extracted.
-**Latest commit**: `refactor(phase-2B): extract Batch E — 5 more tabs (48 of 91 — 53%)`
+**Last updated**: 2026-05-24 — after 12 commits, 53 tabs extracted.
+**Latest commit**: `refactor(phase-2B): extract Batch F — 5 more tabs (53 of 91 — 58%)`
