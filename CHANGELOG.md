@@ -6,7 +6,12 @@ Versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
-Nothing yet.
+### Removed
+- GitHub Pages landing site (`docs/index.html` + `docs/style.css` +
+  `docs/404.html`) and its auto-deploy workflow
+  (`.github/workflows/pages.yml`). Pages site disabled at the repo
+  level. The GitHub Releases page remains the canonical download
+  source — README header no longer links to a landing URL.
 
 ## [7.18.2] - 2026-05-24 — Sidebar layout + performance pass
 

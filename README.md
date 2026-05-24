@@ -7,7 +7,6 @@
 <p align="center">
   <strong>Universal Android device management toolkit</strong><br>
   91 tabs · Windows · Linux · macOS · MIT licensed<br>
-  <a href="https://Tecno2P.github.io/megaadb/">🌐 Landing page</a> ·
   <a href="https://github.com/Tecno2P/megaadb/releases/latest">⬇ Download</a> ·
   <a href="CHANGELOG.md">📜 Changelog</a> ·
   <a href="CONTRIBUTING.md">🤝 Contribute</a>
