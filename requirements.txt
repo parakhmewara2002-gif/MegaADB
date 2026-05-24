@@ -1,5 +1,5 @@
 # ───────────────────────────────────────────────────────────
-# MegaADB v7.17 — Python dependencies
+# MegaADB v7.18 — Python dependencies
 # Pinned for reproducible installs. Use:  pip install -r requirements.txt
 # ───────────────────────────────────────────────────────────
 

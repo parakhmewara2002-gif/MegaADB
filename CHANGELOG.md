@@ -4,15 +4,18 @@ All notable changes to MegaADB will be documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning follows [SemVer](https://semver.org/).
 
-## [Unreleased] — Full refactor + distribution pipeline 🎉
+## [Unreleased]
 
-> Suggested next tag: **v7.18.0** (bump `pyproject.toml` + `src/megaadb/__init__.py`,
-> then `git tag v7.18.0 && git push origin v7.18.0` to trigger
-> `.github/workflows/release.yml`).
+Nothing yet.
+
+## [7.18.0] - 2026-05-24 — Full refactor + distribution pipeline 🎉
 
 This is the culmination of the multi-phase refactor that turned the
 single 28k-line `MegaADB_V7_ULTRA_PRO.py` into a modular Python package
-with tests, CI, and a tag-driven release pipeline.
+with tests, CI, and a tag-driven release pipeline. **No new user-facing
+features land in this release** — the user-visible app is identical to
+v7.17.0. Everything below is structural: the codebase, the build
+pipeline, and the contributor experience.
 
 ### Phase 2B — Tab mixin extraction (91 of 91 ✅)
 - All 91 tabs now live as separate mixin classes under

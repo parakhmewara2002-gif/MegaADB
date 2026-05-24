@@ -13,7 +13,7 @@ modular package layout.
 
 **Author**: UGGAMER
 **License**: MIT (see LICENSE)
-**Current version**: 7.17.0 (see CHANGELOG.md)
+**Current version**: 7.18.0 (see CHANGELOG.md)
 **Platforms**: Windows / Linux / macOS (Tkinter on all 3)
 
 ## Repository layout

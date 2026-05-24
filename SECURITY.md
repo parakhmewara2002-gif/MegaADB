@@ -7,8 +7,8 @@ only version receiving security fixes.
 
 | Version | Supported |
 |---|---|
-| 7.17.x | ✅ |
-| 7.16.x and older | ❌ (please upgrade) |
+| 7.18.x | ✅ |
+| 7.17.x and older | ❌ (please upgrade) |
 
 ## Reporting a vulnerability
 
@@ -59,7 +59,7 @@ Out-of-scope (please don't report):
 
 If you're shipping MegaADB inside a managed environment:
 
-- Pin the version (`pip install megaadb==7.17.0` or use a frozen
+- Pin the version (`pip install megaadb==7.18.0` or use a frozen
   release binary).
 - Disable the AI tabs by removing the API key files
   (`.megaadb_key_*`) — none of the AI features auto-run without a key.
