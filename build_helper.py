@@ -75,14 +75,34 @@ def collect_tcl_tk_data() -> list[tuple[str, str]]:
     return pairs
 
 
+def _icon_for_platform() -> str | None:
+    """Pick the right pre-built icon for the current OS. Returns None if
+    no icon has been generated yet (run `python scripts/build_icons.py`)."""
+    icns = HERE / "assets" / "megaadb.icns"
+    ico = HERE / "assets" / "megaadb.ico"
+    if sys.platform == "darwin" and icns.is_file():
+        return str(icns)
+    if ico.is_file():
+        return str(ico)
+    if icns.is_file():
+        return str(icns)
+    return None
+
+
 def write_spec(spec_path: Path, name: str, onefile: bool) -> None:
     """Render the .spec file used by `pyinstaller`."""
     submodules = collect_megaadb_submodules()
     tcl_tk_pairs = collect_tcl_tk_data()
+    icon = _icon_for_platform()
 
     datas: list[tuple[str, str]] = []
     if PKG.is_dir():
         datas.append((str(PKG), "megaadb"))
+    # Bundle the assets/ folder too so the running app can find logo_*.png
+    # for splash screens and About dialogs.
+    assets = HERE / "assets"
+    if assets.is_dir():
+        datas.append((str(assets), "assets"))
     for extra in ("adb_tools", "platform-tools"):
         path = HERE / extra
         if path.is_dir():
@@ -91,6 +111,7 @@ def write_spec(spec_path: Path, name: str, onefile: bool) -> None:
 
     datas_lit = "[\n        " + ",\n        ".join(repr(d) for d in datas) + "\n    ]"
     hidden_lit = "[\n        " + ",\n        ".join(repr(m) for m in submodules) + "\n    ]"
+    icon_lit = repr(icon) if icon else "None"
 
     # Onefile vs onedir is governed by the EXE() / COLLECT() pair below.
     onefile_block = "" if onefile else (
@@ -151,7 +172,7 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=None,
+    icon={icon_lit},
 )
 {onefile_block}""",
         encoding="utf-8",

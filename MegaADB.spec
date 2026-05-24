@@ -34,10 +34,30 @@ hidden += tk_hidden
 datas = list(tk_datas)
 if PKG.is_dir():
     datas.append((str(PKG), "megaadb"))
+ASSETS = HERE / "assets"
+if ASSETS.is_dir():
+    datas.append((str(ASSETS), "assets"))
 for extra in ("adb_tools", "platform-tools"):
     p = HERE / extra
     if p.is_dir():
         datas.append((str(p), extra))
+
+
+def _pick_icon() -> str | None:
+    """Use .icns on macOS, .ico everywhere else (PyInstaller ignores on Linux)."""
+    import sys as _sys
+    icns = HERE / "assets" / "megaadb.icns"
+    ico = HERE / "assets" / "megaadb.ico"
+    if _sys.platform == "darwin" and icns.is_file():
+        return str(icns)
+    if ico.is_file():
+        return str(ico)
+    if icns.is_file():
+        return str(icns)
+    return None
+
+
+ICON = _pick_icon()
 
 
 a = Analysis(
@@ -79,5 +99,5 @@ exe = EXE(
     target_arch=None,
     codesign_identity=None,
     entitlements_file=None,
-    icon=None,
+    icon=ICON,
 )

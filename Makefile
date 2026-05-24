@@ -20,7 +20,7 @@ NAME    ?= MegaADB_V7_K3AI_UGGAMER
 MAIN    := MegaADB_V7_ULTRA_PRO.py
 
 .PHONY: help run test lint compile clean wheel exe exe-dir appimage dist-all \
-        deps deps-dev install-dev
+        deps deps-dev install-dev icons
 
 help:
 	@echo "MegaADB V7 ULTRA PRO — developer targets"
@@ -60,6 +60,9 @@ wheel: ## build sdist + wheel into dist/
 	$(PIP) install --upgrade build
 	$(PY) -m build
 	@ls -la dist/
+
+icons: ## (re)generate logo PNG/.ico/.icns from scripts/build_icons.py
+	$(PY) scripts/build_icons.py
 
 exe: ## PyInstaller onefile (.exe on Windows, ELF on Linux/mac)
 	$(PY) build_helper.py $(NAME)

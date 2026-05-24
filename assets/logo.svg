@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- MegaADB logo · cyberpunk · 2026 · UGGAMER -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%"  stop-color="#0a0e1a"/>
+      <stop offset="100%" stop-color="#1a0e2a"/>
+    </linearGradient>
+    <linearGradient id="m" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%"  stop-color="#00f0ff"/>
+      <stop offset="50%" stop-color="#a960ee"/>
+      <stop offset="100%" stop-color="#ff3cac"/>
+    </linearGradient>
+    <linearGradient id="usb" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#00ff88"/>
+      <stop offset="100%" stop-color="#00b860"/>
+    </linearGradient>
+    <filter id="glow" x="-30%" y="-30%" width="160%" height="160%">
+      <feGaussianBlur stdDeviation="6" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+
+  <!-- rounded background -->
+  <rect x="16" y="16" width="480" height="480" rx="96" ry="96" fill="url(#bg)"/>
+  <!-- inner glow ring -->
+  <rect x="32" y="32" width="448" height="448" rx="84" ry="84"
+        fill="none" stroke="#a960ee" stroke-opacity="0.25" stroke-width="2"/>
+
+  <!-- big "M" — formed by 4 strokes -->
+  <g filter="url(#glow)" fill="none" stroke="url(#m)" stroke-width="40"
+     stroke-linecap="round" stroke-linejoin="round">
+    <polyline points="120,380 120,150 256,300 392,150 392,380"/>
+  </g>
+
+  <!-- USB plug at top — the "phone connection" hint -->
+  <g transform="translate(216,60)" fill="url(#usb)">
+    <rect x="0"  y="0"  width="80" height="36" rx="6"/>
+    <rect x="14" y="36" width="14" height="22"/>
+    <rect x="52" y="36" width="14" height="22"/>
+    <rect x="32" y="36" width="16" height="34"/>
+  </g>
+
+  <!-- wordmark -->
+  <text x="256" y="446" text-anchor="middle"
+        font-family="'Segoe UI', 'SF Pro Display', system-ui, sans-serif"
+        font-size="44" font-weight="700"
+        fill="#ffffff" letter-spacing="6">MEGA ADB</text>
+</svg>
