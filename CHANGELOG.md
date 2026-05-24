@@ -6,12 +6,20 @@ Versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
-### Phase 2B in progress — tab extraction (3 of 47 done)
+### Phase 2B in progress — tab extraction (8 of 47 done)
 Extracted as mixin classes under `src/megaadb/tabs/`:
 - ✅ `tabs/tutorial.py` (TutorialTabMixin) — 217 lines
 - ✅ `tabs/display_lab.py` (DisplayLabTabMixin) — 92 lines
 - ✅ `tabs/phone_servers.py` (PhoneServersTabMixin) — 172 lines
-- ⏳ 44 more tabs to migrate
+- ✅ `tabs/magisk_patcher.py` (MagiskPatcherTabMixin) — 157 lines
+- ✅ `tabs/camera_pro.py` (CameraProTabMixin) — 95 lines
+- ✅ `tabs/mini_tools.py` (MiniToolsTabMixin) — 165 lines
+- ✅ `tabs/notif_history.py` (NotifHistoryTabMixin) — 78 lines
+- ✅ `tabs/webhook.py` (WebhookTabMixin) — 164 lines
+- ⏳ 39 more tabs to migrate
+
+Total: 1140 lines of tab code now lives in `src/megaadb/tabs/`.
+Main file shrunk from 28,164 → 27,326 (-838 lines so far in Phase 2B).
 
 ### Planned (rest of Phase 2 + later)
 - Continue tab-by-tab mixin extraction (Phase 2B chunks)

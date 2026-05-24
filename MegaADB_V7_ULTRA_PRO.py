@@ -18,10 +18,15 @@ if os.path.isdir(_PKG_PATH) and _PKG_PATH not in sys.path:
 try:
     from megaadb.logging_setup import setup_logging, get_log_dir, log
     from megaadb.deps import auto_install_deps as _auto_install_deps
-    # Phase 2B: tab mixins (3 extracted so far)
+    # Phase 2B: tab mixins (8 extracted so far)
     from megaadb.tabs.tutorial import TutorialTabMixin
     from megaadb.tabs.display_lab import DisplayLabTabMixin
     from megaadb.tabs.phone_servers import PhoneServersTabMixin
+    from megaadb.tabs.magisk_patcher import MagiskPatcherTabMixin
+    from megaadb.tabs.camera_pro import CameraProTabMixin
+    from megaadb.tabs.mini_tools import MiniToolsTabMixin
+    from megaadb.tabs.notif_history import NotifHistoryTabMixin
+    from megaadb.tabs.webhook import WebhookTabMixin
     _PKG_AVAILABLE = True
 except ImportError:
     # Fallback: package not installed — use inline definitions below
@@ -30,11 +35,21 @@ except ImportError:
     log = logging.getLogger("megaadb")  # type: ignore
     _auto_install_deps = None  # type: ignore
     # Empty stubs so class definition still works
-    class TutorialTabMixin:  # type: ignore
+    class TutorialTabMixin:        # type: ignore
         pass
-    class DisplayLabTabMixin:  # type: ignore
+    class DisplayLabTabMixin:      # type: ignore
         pass
-    class PhoneServersTabMixin:  # type: ignore
+    class PhoneServersTabMixin:    # type: ignore
+        pass
+    class MagiskPatcherTabMixin:   # type: ignore
+        pass
+    class CameraProTabMixin:       # type: ignore
+        pass
+    class MiniToolsTabMixin:       # type: ignore
+        pass
+    class NotifHistoryTabMixin:    # type: ignore
+        pass
+    class WebhookTabMixin:         # type: ignore
         pass
     _PKG_AVAILABLE = False
 
@@ -202,9 +217,15 @@ FONT_XL  = ("Consolas", 16, "bold")
 FONT_SM  = ("Consolas", 8)
 
 class MegaADB(
+    # Phase 2B tab mixins (8 extracted)
     TutorialTabMixin,
     DisplayLabTabMixin,
     PhoneServersTabMixin,
+    MagiskPatcherTabMixin,
+    CameraProTabMixin,
+    MiniToolsTabMixin,
+    NotifHistoryTabMixin,
+    WebhookTabMixin,
 ):
     def __init__(self, root):
         self.root = root
@@ -23273,128 +23294,6 @@ Web report:
             messagebox.showerror("❌", str(e))
 
     # ─── Magisk / KernelSU Patcher ───
-    def _tab_magisk_patcher(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="🩹 Magisk Patch")
-        tk.Label(frame, text="🩹 Magisk / KernelSU boot.img Patcher",
-                 bg=BG, fg=GREEN, font=FONT_BIG).pack(pady=(10,2))
-        tk.Label(frame, text="Patch boot.img on PC without flashing device first (ready patched_boot.img output)",
-                 bg=BG, fg=SUBTEXT, font=FONT_SM).pack(pady=(0,8))
-
-        inp = tk.Frame(frame, bg=PANEL, padx=10, pady=6); inp.pack(fill="x", padx=10, pady=4)
-        tk.Label(inp, text="boot.img:", bg=PANEL, fg=BLUE, font=FONT_B).pack(side="left", padx=4)
-        self.mp_boot = tk.StringVar()
-        tk.Entry(inp, textvariable=self.mp_boot, bg=ENTRY_BG, fg=TEXT,
-                 font=FONT, width=50).pack(side="left", padx=2, fill="x", expand=True)
-        self._btn(inp, "📂 Pick",
-                  lambda: self.mp_boot.set(filedialog.askopenfilename(filetypes=[("img","*.img *.bin")]) or self.mp_boot.get()), "G.TButton").pack(side="left", padx=2)
-
-        method = tk.Frame(frame, bg=PANEL, padx=10, pady=6); method.pack(fill="x", padx=10, pady=4)
-        tk.Label(method, text="Method:", bg=PANEL, fg=BLUE, font=FONT_B).pack(anchor="w")
-        self.mp_method = tk.StringVar(value="magisk_app")
-        for txt, val in (("📱 Push to Magisk app → patch → pull",   "magisk_app"),
-                          ("🔧 Local magiskboot (advanced)",        "magiskboot"),
-                          ("📦 KernelSU app patch",                 "ksud")):
-            tk.Radiobutton(method, text=txt, variable=self.mp_method, value=val,
-                           bg=PANEL, fg=TEXT, selectcolor=PANEL,
-                           activebackground=PANEL, font=FONT).pack(anchor="w", padx=4)
-
-        act = tk.Frame(frame, bg=BG3, pady=4); act.pack(fill="x", padx=10, pady=4)
-        self._btn(act, "🩹 Patch boot.img",
-                  lambda: self._mp_patch(), "R.TButton").pack(side="left", padx=2)
-        self._btn(act, "🔥 Flash patched (fastboot)",
-                  lambda: self._mp_flash(), "Y.TButton").pack(side="left", padx=2)
-        self._btn(act, "📖 Guide",
-                  lambda: self._mp_guide(), "B.TButton").pack(side="left", padx=2)
-
-        lf, self.mp_log = self._log_widget(frame); lf.pack(fill="both", expand=True, padx=10, pady=(4,8))
-
-    def _mp_patch(self):
-        boot = self.mp_boot.get()
-        if not os.path.exists(boot):
-            messagebox.showwarning("⚠","Pick boot.img"); return
-        method = self.mp_method.get()
-        def _do():
-            self._start_prog()
-            if method == "magisk_app":
-                if not self._dev():
-                    self._log(self.mp_log, "❌ Device needed for app-patch method\n", RED)
-                    self._stop_prog(); return
-                self._log(self.mp_log, "📥 Push boot.img → /sdcard/...\n", BLUE)
-                self._adb(["push",boot,"/sdcard/boot.img"], timeout=120)
-                self._log(self.mp_log,
-                          "📱 Now on phone:\n"
-                          "   1. Open Magisk app\n"
-                          "   2. Install → Select and patch a file → /sdcard/boot.img\n"
-                          "   3. Result will be /sdcard/Download/magisk_patched_*.img\n"
-                          "   4. Click 'Pull patched' below when done\n", YELLOW)
-                resp = messagebox.askyesno("📱 Wait", "Click YES when patching done on phone.")
-                if resp:
-                    out, _, _ = self._adb(["shell","ls","/sdcard/Download/magisk_patched_*"], timeout=10)
-                    if out.strip():
-                        remote = out.strip().splitlines()[-1]
-                        local = boot.replace(".img","_patched.img")
-                        self._adb(["pull",remote,local], timeout=120)
-                        self._log(self.mp_log, f"✅ Patched: {local}\n", GREEN)
-                    else:
-                        self._log(self.mp_log, "❌ No patched file found in /sdcard/Download\n", RED)
-            elif method == "magiskboot":
-                mb = shutil.which("magiskboot")
-                if not mb:
-                    self._log(self.mp_log, "❌ magiskboot not in PATH\n  Extract from Magisk APK or build from source\n", RED)
-                    self._stop_prog(); return
-                self._log(self.mp_log, "🔧 Local magiskboot patch (advanced)...\n", BLUE)
-                self._log(self.mp_log, "  Run manually:\n    magiskboot unpack boot.img\n    magiskboot repack boot.img new-boot.img\n", YELLOW)
-            else:
-                self._log(self.mp_log, "📦 KernelSU: install ksud APK on device, then KernelSU app's 'Install to a slot' or boot.img patcher\n", BLUE)
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _mp_flash(self):
-        boot = self.mp_boot.get().replace(".img","_patched.img")
-        if not os.path.exists(boot):
-            messagebox.showwarning("⚠","Patched boot.img not found"); return
-        if not messagebox.askyesno("🔥","Flash patched boot.img via fastboot?\nDevice must be in fastboot mode."): return
-        r = subprocess.run([FASTBOOT_PATH,"flash","boot",boot], capture_output=True, text=True, timeout=120, creationflags=_NO_WINDOW)
-        self._log(self.mp_log, (r.stdout+r.stderr)+"\n", GREEN if r.returncode==0 else RED)
-
-    def _mp_guide(self):
-        guide = """🩹 Magisk Boot Image Patch Guide
-═════════════════════════════════════
-
-WHY: To get root via Magisk, you need patched boot.img
-     specific to your device's firmware version.
-
-METHODS:
-  1. App-based (easiest):
-     - Get stock boot.img from your firmware
-     - Push to device → open Magisk app
-     - Install → Select and patch a file
-     - Pull magisk_patched_*.img from Download/
-     - Flash via fastboot
-
-  2. Local magiskboot (advanced):
-     - Extract magiskboot binary from Magisk APK
-     - magiskboot unpack boot.img
-     - magiskboot ...
-     - magiskboot repack boot.img new-boot.img
-
-  3. KernelSU (kernel-level root):
-     - Install KernelSU app
-     - Use "Install to a slot" or boot.img patcher
-     - Different from Magisk (kernel mod vs usermode)
-
-WHERE TO GET STOCK boot.img:
-  - Firmware archive from manufacturer
-  - GitHub repos (XDA)
-  - Extract from payload.bin (A/B OTA) via payload_dumper
-
-FLASH:
-  fastboot flash boot patched_boot.img
-  fastboot reboot
-"""
-        self._show_popup("🩹 Magisk Patch Guide", guide)
-
     # ═══════════════════════════════════════════════════════════════════════
     #  v7.10 — BATCH C: GAME BOOSTER / BATTERY LAB / AUTOMATION / DISPLAY
     # ═══════════════════════════════════════════════════════════════════════
@@ -23965,76 +23864,6 @@ FLASH:
         threading.Thread(target=_do, daemon=True).start()
 
     # ─── Camera Pro Control ───
-    def _tab_camera_pro(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="📷 Camera Pro")
-        tk.Label(frame, text="📷 Camera Pro — Manual control + HAL info",
-                 bg=BG, fg=GREEN, font=FONT_BIG).pack(pady=(10,2))
-
-        c1 = tk.Frame(frame, bg=BG3, pady=4); c1.pack(fill="x", padx=10, pady=4)
-        self._btn(c1, "📸 Open camera app",
-                  lambda: self._adb(["shell","am","start","-a","android.media.action.STILL_IMAGE_CAMERA"]), "G.TButton").pack(side="left", padx=2)
-        self._btn(c1, "🎥 Open video",
-                  lambda: self._adb(["shell","am","start","-a","android.media.action.VIDEO_CAMERA"]), "B.TButton").pack(side="left", padx=2)
-        self._btn(c1, "📸 Snap (volume up)",
-                  lambda: self._adb(["shell","input","keyevent","KEYCODE_VOLUME_UP"]), "P.TButton").pack(side="left", padx=2)
-        self._btn(c1, "🔦 Torch ON",
-                  lambda: self._cp_torch(True), "Y.TButton").pack(side="left", padx=2)
-        self._btn(c1, "🔦 Torch OFF",
-                  lambda: self._cp_torch(False), "R.TButton").pack(side="left", padx=2)
-
-        c2 = tk.Frame(frame, bg=BG3, pady=4); c2.pack(fill="x", padx=10, pady=4)
-        self._btn(c2, "📋 Camera HAL info",
-                  lambda: self._cp_hal_info(), "G.TButton").pack(side="left", padx=2)
-        self._btn(c2, "📊 Camera2 char dump",
-                  lambda: self._cp_char_dump(), "B.TButton").pack(side="left", padx=2)
-        self._btn(c2, "📁 List camera apps",
-                  lambda: self._cp_list_camera_apps(), "P.TButton").pack(side="left", padx=2)
-
-        c3 = tk.Frame(frame, bg=BG3, pady=4); c3.pack(fill="x", padx=10, pady=4)
-        tk.Label(c3, text="🔦 Strobe (ms ON/OFF):", bg=BG3, fg=BLUE, font=FONT_B).pack(side="left", padx=4)
-        self.cp_strobe = tk.StringVar(value="100")
-        tk.Entry(c3, textvariable=self.cp_strobe, bg=ENTRY_BG, fg=TEXT,
-                 font=FONT, width=6).pack(side="left", padx=2)
-        self._btn(c3, "▶ Strobe 5s",
-                  lambda: self._cp_strobe_start(), "Y.TButton").pack(side="left", padx=2)
-
-        lf, self.cp_log = self._log_widget(frame); lf.pack(fill="both", expand=True, padx=10, pady=(4,8))
-
-    def _cp_torch(self, on):
-        # Try multiple methods
-        if on:
-            self._adb(["shell","cmd","torch","on"], timeout=8)
-            self._adb(["shell","service","call","statusbar","2"], timeout=8)
-        else:
-            self._adb(["shell","cmd","torch","off"], timeout=8)
-        self._log(self.cp_log, f"🔦 Torch {'ON' if on else 'OFF'}\n", YELLOW if on else SUBTEXT)
-
-    def _cp_hal_info(self):
-        out, _, _ = self._adb(["shell","getprop","|","grep","-i","camera"], timeout=10)
-        self._show_popup("📋 Camera HAL props", out or "(empty)")
-
-    def _cp_char_dump(self):
-        out, _, _ = self._adb(["shell","dumpsys","media.camera"], timeout=20)
-        self._show_popup("📊 Camera characteristics", (out or "")[:8000])
-
-    def _cp_list_camera_apps(self):
-        out, _, _ = self._adb(["shell","pm","query-activities","-a","android.media.action.STILL_IMAGE_CAMERA"], timeout=15)
-        self._show_popup("📁 Camera apps", out or "(empty)")
-
-    def _cp_strobe_start(self):
-        try: ms = int(self.cp_strobe.get())
-        except: ms = 100
-        def _do():
-            self._log(self.cp_log, f"🔦 Strobe {ms}ms x 5s\n", YELLOW)
-            end = time.time() + 5
-            while time.time() < end:
-                self._adb(["shell","cmd","torch","on"], timeout=3)
-                time.sleep(ms/1000.0)
-                self._adb(["shell","cmd","torch","off"], timeout=3)
-                time.sleep(ms/1000.0)
-        threading.Thread(target=_do, daemon=True).start()
-
     # ─── Tutorial + Cheat Sheet ───
     # ─── Tutorial tab extracted to megaadb.tabs.tutorial (Phase 2B) ──
     # See: src/megaadb/tabs/tutorial.py
@@ -24198,321 +24027,9 @@ FLASH:
     #          _ps_phone_http_start, _ps_phone_http_stop, _ps_phone_ip, _ps_setup_guide
 
     # ─── Mini Tools ───
-    def _tab_mini_tools(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="🧩 Mini Tools")
-        tk.Label(frame, text="🧩 Mini Tools — Vibration / NFC / Splash / Captive",
-                 bg=BG, fg=GREEN, font=FONT_BIG).pack(pady=(10,2))
-
-        sub = ttk.Notebook(frame); sub.pack(fill="both", expand=True, padx=8, pady=6)
-
-        # Vibration
-        v = ttk.Frame(sub, style="Dark.TFrame"); sub.add(v, text="📳 Vibration")
-        tk.Label(v, text="Test vibration patterns. Custom = comma-sep ms (on,off,on,off...)",
-                 bg=BG, fg=SUBTEXT, font=FONT_SM).pack(pady=4)
-        for label, pattern in (
-            ("Short tap (50ms)", "50"),
-            ("Long buzz (1000ms)", "1000"),
-            ("3 quick (50,100,50,100,50)", "50,100,50,100,50"),
-            ("SOS (...---...)", "200,100,200,100,200,300,500,100,500,100,500,300,200,100,200,100,200"),
-            ("Heartbeat", "200,200,200,1000"),
-        ):
-            self._btn(v, label, lambda p=pattern: self._mn_vib(p), "G.TButton").pack(anchor="w", padx=10, pady=2)
-        cv = tk.Frame(v, bg=BG); cv.pack(fill="x", padx=10, pady=8)
-        self.mn_vib_pattern = tk.StringVar(value="100,50,100,50,100")
-        tk.Entry(cv, textvariable=self.mn_vib_pattern, bg=ENTRY_BG, fg=TEXT,
-                 font=FONT, width=40).pack(side="left", padx=2, fill="x", expand=True)
-        self._btn(cv, "▶ Custom",
-                  lambda: self._mn_vib(self.mn_vib_pattern.get()), "P.TButton").pack(side="left", padx=2)
-
-        # NFC
-        n = ttk.Frame(sub, style="Dark.TFrame"); sub.add(n, text="📡 NFC")
-        tk.Label(n, text="NFC reader/writer (needs NFC-enabled phone + app like NFC Tools)",
-                 bg=BG, fg=SUBTEXT, font=FONT_SM).pack(pady=4)
-        nb = tk.Frame(n, bg=BG3, pady=4); nb.pack(fill="x", padx=10, pady=4)
-        self._btn(nb, "📡 Check NFC status",
-                  lambda: self._mn_nfc_status(), "G.TButton").pack(side="left", padx=2)
-        self._btn(nb, "▶ Enable NFC",
-                  lambda: self._adb(["shell","svc","nfc","enable"], 8), "B.TButton").pack(side="left", padx=2)
-        self._btn(nb, "⏹ Disable NFC",
-                  lambda: self._adb(["shell","svc","nfc","disable"], 8), "R.TButton").pack(side="left", padx=2)
-        self._btn(nb, "📖 Read via NFC Tools app",
-                  lambda: self._adb(["shell","am","start","com.wakdev.wdnfc"], 8), "Y.TButton").pack(side="left", padx=2)
-
-        # Splash + Icon ripper
-        s = ttk.Frame(sub, style="Dark.TFrame"); sub.add(s, text="🖼 Splash/Icon Ripper")
-        tk.Label(s, text="Extract splash screens + launcher icons from any APK",
-                 bg=BG, fg=SUBTEXT, font=FONT_SM).pack(pady=4)
-        sr = tk.Frame(s, bg=BG3, pady=4); sr.pack(fill="x", padx=10, pady=4)
-        self._btn(sr, "📦 Pick APK + rip",
-                  lambda: self._mn_rip_apk(), "G.TButton").pack(side="left", padx=2)
-        self._btn(sr, "📱 Rip from installed pkg",
-                  lambda: self._mn_rip_pkg(), "B.TButton").pack(side="left", padx=2)
-
-        # Captive portal
-        c = ttk.Frame(sub, style="Dark.TFrame"); sub.add(c, text="🚪 Captive Portal")
-        tk.Label(c, text="Hotel/airport WiFi login helpers",
-                 bg=BG, fg=SUBTEXT, font=FONT_SM).pack(pady=4)
-        cb = tk.Frame(c, bg=BG3, pady=4); cb.pack(fill="x", padx=10, pady=4)
-        self._btn(cb, "🚪 Open captive portal page",
-                  lambda: self._adb(["shell","am","start","-a","android.intent.action.VIEW","-d","http://connectivitycheck.gstatic.com/generate_204"], 10), "G.TButton").pack(side="left", padx=2)
-        self._btn(cb, "🌐 Force re-detect",
-                  lambda: self._mn_captive_redetect(), "B.TButton").pack(side="left", padx=2)
-        self._btn(cb, "🔧 DNS to 8.8.8.8 (fix captive)",
-                  lambda: self._mn_captive_dns(), "P.TButton").pack(side="left", padx=2)
-
-        lf, self.mn_log = self._log_widget(frame); lf.pack(fill="both", expand=True, padx=10, pady=(4,8))
-
-    def _mn_vib(self, pattern):
-        # cmd vibrator vibrate <duration>  OR pattern
-        parts = pattern.split(",")
-        if len(parts) == 1:
-            self._adb(["shell","cmd","vibrator","vibrate","oneshot", parts[0]], timeout=5)
-        else:
-            cmd = ["shell","cmd","vibrator","vibrate","pattern"] + parts
-            self._adb(cmd, timeout=5)
-        self._log(self.mn_log, f"📳 {pattern}ms\n", YELLOW)
-
-    def _mn_nfc_status(self):
-        out, _, _ = self._adb(["shell","dumpsys","nfc","|","head","-30"], timeout=10)
-        self._log(self.mn_log, "📡 NFC:\n" + (out or "(disabled/not present)") + "\n", BLUE)
-
-    def _mn_rip_apk(self):
-        f = filedialog.askopenfilename(filetypes=[("APK","*.apk")])
-        if not f: return
-        dest = filedialog.askdirectory(title="Save assets to")
-        if not dest: return
-        try:
-            with zipfile.ZipFile(f) as z:
-                count = 0
-                for n in z.namelist():
-                    if (n.endswith(".png") or n.endswith(".webp") or n.endswith(".jpg")) \
-                       and ("mipmap" in n or "drawable" in n):
-                        z.extract(n, dest); count += 1
-                self._log(self.mn_log, f"🖼 Extracted {count} images to {dest}\n", GREEN)
-        except Exception as e:
-            self._log(self.mn_log, f"❌ {e}\n", RED)
-
-    def _mn_rip_pkg(self):
-        pkg = simpledialog.askstring("Pkg","Package on device:", parent=self.root)
-        if not pkg: return
-        out, _, _ = self._adb(["shell","pm","path",pkg], timeout=15)
-        for line in out.splitlines():
-            if line.startswith("package:"):
-                remote = line.replace("package:","").strip()
-                local = os.path.join(os.path.dirname(os.path.abspath(__file__)), f"_{pkg}.apk")
-                self._adb(["pull", remote, local], timeout=120)
-                dest = filedialog.askdirectory(title="Save assets to")
-                if dest:
-                    try:
-                        with zipfile.ZipFile(local) as z:
-                            count = 0
-                            for n in z.namelist():
-                                if (n.endswith(".png") or n.endswith(".webp")) and ("mipmap" in n or "drawable" in n):
-                                    z.extract(n, dest); count += 1
-                            self._log(self.mn_log, f"🖼 {count} images extracted\n", GREEN)
-                    except Exception as e:
-                        self._log(self.mn_log, f"❌ {e}\n", RED)
-                try: os.remove(local)
-                except: pass
-                return
-
-    def _mn_captive_redetect(self):
-        self._adb(["shell","svc","wifi","disable"], timeout=8); time.sleep(1)
-        self._adb(["shell","svc","wifi","enable"], timeout=8)
-        self._log(self.mn_log, "🌐 WiFi cycle\n", GREEN)
-
-    def _mn_captive_dns(self):
-        self._adb(["shell","settings","put","global","private_dns_mode","hostname"], timeout=8)
-        self._adb(["shell","settings","put","global","private_dns_specifier","dns.google"], timeout=8)
-        self._log(self.mn_log, "🔧 Private DNS → dns.google\n", GREEN)
-
     # ─── Notification History viewer ───
-    def _tab_notif_history(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="🔔 Notif History")
-        tk.Label(frame, text="🔔 Notification History Viewer",
-                 bg=BG, fg=GREEN, font=FONT_BIG).pack(pady=(10,2))
-        tk.Label(frame, text="Pull notification log (with dismissed) — filter, search, export",
-                 bg=BG, fg=SUBTEXT, font=FONT_SM).pack(pady=(0,8))
-
-        ctrl = tk.Frame(frame, bg=BG3, pady=4); ctrl.pack(fill="x", padx=10, pady=4)
-        self._btn(ctrl, "📥 Pull notifications",
-                  lambda: self._nh_pull(), "G.TButton").pack(side="left", padx=2)
-        self._btn(ctrl, "📋 Active only",
-                  lambda: self._nh_active(), "B.TButton").pack(side="left", padx=2)
-        self._btn(ctrl, "🗑 Recently dismissed",
-                  lambda: self._nh_dismissed(), "Y.TButton").pack(side="left", padx=2)
-        self._btn(ctrl, "🔍 Search package",
-                  lambda: self._nh_search_pkg(), "P.TButton").pack(side="left", padx=2)
-        self._btn(ctrl, "💾 Export",
-                  lambda: self._nh_export(), "R.TButton").pack(side="left", padx=2)
-
-        lf, self.nh_log = self._log_widget(frame); lf.pack(fill="both", expand=True, padx=10, pady=(4,8))
-
-    def _nh_pull(self):
-        def _do():
-            self._start_prog()
-            out, _, _ = self._adb(["shell","dumpsys","notification","--noredact"], timeout=30)
-            self._log(self.nh_log, (out or "(empty)")[:10000] + "\n", BLUE)
-            self._nh_last = out or ""
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _nh_active(self):
-        def _do():
-            out, _, _ = self._adb(["shell","cmd","notification","list"], timeout=15)
-            self._log(self.nh_log, "📋 Active:\n" + (out or "") + "\n", GREEN)
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _nh_dismissed(self):
-        def _do():
-            out, _, _ = self._adb(["shell","dumpsys","notification","--noredact","|","grep","-A","3","HISTORY"], timeout=15)
-            self._log(self.nh_log, "🗑 History (recent):\n" + (out or "")[:5000] + "\n", YELLOW)
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _nh_search_pkg(self):
-        pkg = simpledialog.askstring("Search","Package:", parent=self.root)
-        if not pkg: return
-        if not hasattr(self,"_nh_last"):
-            messagebox.showinfo("📥","Pull first"); return
-        lines = [l for l in self._nh_last.splitlines() if pkg in l]
-        self._show_popup(f"🔍 {pkg}", "\n".join(lines) or "(no matches)")
-
-    def _nh_export(self):
-        if not hasattr(self,"_nh_last"):
-            messagebox.showinfo("📥","Pull first"); return
-        dest = filedialog.asksaveasfilename(defaultextension=".txt", initialfile="notifications.txt")
-        if dest:
-            with open(dest,"w",encoding="utf-8") as f: f.write(self._nh_last)
-            messagebox.showinfo("💾","Saved")
 
     # ─── Webhook Event System ───
-    def _tab_webhook(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="🪝 Webhooks")
-        tk.Label(frame, text="🪝 Webhook Event System",
-                 bg=BG, fg=GREEN, font=FONT_BIG).pack(pady=(10,2))
-        tk.Label(frame, text="Device events → POST to webhook URL (Slack, Discord, Zapier, IFTTT, custom)",
-                 bg=BG, fg=SUBTEXT, font=FONT_SM).pack(pady=(0,8))
-
-        cfg = tk.Frame(frame, bg=PANEL, padx=10, pady=8); cfg.pack(fill="x", padx=10, pady=4)
-        tk.Label(cfg, text="Hooks:", bg=PANEL, fg=BLUE, font=FONT_B).pack(anchor="w")
-        self.wh_battery_low = tk.StringVar()
-        self.wh_charging = tk.StringVar()
-        self.wh_disconnect = tk.StringVar()
-        self.wh_unknown_app = tk.StringVar()
-        for label, var in (
-            ("Battery <20%", self.wh_battery_low),
-            ("Charging start", self.wh_charging),
-            ("Device disconnect", self.wh_disconnect),
-            ("Unknown app installed", self.wh_unknown_app),
-        ):
-            r = tk.Frame(cfg, bg=PANEL); r.pack(fill="x", pady=2)
-            tk.Label(r, text=f"{label}:", bg=PANEL, fg=TEXT, font=FONT, width=22, anchor="w").pack(side="left")
-            tk.Entry(r, textvariable=var, bg=ENTRY_BG, fg=TEXT,
-                     font=FONT, width=60).pack(side="left", padx=2, fill="x", expand=True)
-
-        act = tk.Frame(frame, bg=BG3, pady=4); act.pack(fill="x", padx=10, pady=4)
-        self._btn(act, "▶ Start watcher",
-                  lambda: self._wh_start(), "G.TButton").pack(side="left", padx=2)
-        self._btn(act, "⏹ Stop",
-                  lambda: setattr(self,"_wh_running",False), "R.TButton").pack(side="left", padx=2)
-        self._btn(act, "🧪 Test webhook",
-                  lambda: self._wh_test(), "P.TButton").pack(side="left", padx=2)
-        self._btn(act, "💾 Save config",
-                  lambda: self._wh_save(), "B.TButton").pack(side="left", padx=2)
-        self._btn(act, "📂 Load config",
-                  lambda: self._wh_load(), "Y.TButton").pack(side="left", padx=2)
-
-        lf, self.wh_log = self._log_widget(frame); lf.pack(fill="both", expand=True, padx=10, pady=(4,8))
-        self._wh_running = False
-        self._wh_load()
-
-    def _wh_post(self, url, payload):
-        try:
-            import urllib.request as _u
-            req = _u.Request(url, data=json.dumps(payload).encode(),
-                              headers={"Content-Type":"application/json"})
-            with _u.urlopen(req, timeout=15) as r:
-                return r.status
-        except Exception as e:
-            return f"ERR: {e}"
-
-    def _wh_start(self):
-        if self._wh_running: return
-        self._wh_running = True
-        self._log(self.wh_log, "▶ Watcher started\n", GREEN)
-        def _loop():
-            last_battery = None; last_charging = None; last_devices = set()
-            last_pkgs = None
-            while self._wh_running:
-                # Battery
-                out, _, _ = self._adb(["shell","dumpsys","battery"], timeout=8)
-                import re as _re
-                lvl = _re.search(r"level:\s*(\d+)", out or "")
-                chg = _re.search(r"AC powered:\s*(true|false)", out or "")
-                if lvl:
-                    L = int(lvl.group(1))
-                    if last_battery is not None and L < 20 and last_battery >= 20 and self.wh_battery_low.get():
-                        s = self._wh_post(self.wh_battery_low.get(), {"event":"battery_low","level":L})
-                        self._log(self.wh_log, f"🪝 battery_low → {s}\n", BLUE)
-                    last_battery = L
-                if chg:
-                    c = chg.group(1) == "true"
-                    if last_charging is False and c and self.wh_charging.get():
-                        s = self._wh_post(self.wh_charging.get(), {"event":"charging_start"})
-                        self._log(self.wh_log, f"🪝 charging_start → {s}\n", BLUE)
-                    last_charging = c
-                # Disconnect detect
-                cur = set(s for s,_ in self._detect_adb_devices())
-                gone = last_devices - cur
-                for g in gone:
-                    if self.wh_disconnect.get():
-                        s = self._wh_post(self.wh_disconnect.get(), {"event":"disconnect","serial":g})
-                        self._log(self.wh_log, f"🪝 disconnect {g} → {s}\n", BLUE)
-                last_devices = cur
-                # New apps
-                out, _, _ = self._adb(["shell","pm","list","packages","-3"], timeout=10)
-                cur_pkgs = set(l.replace("package:","").strip() for l in (out or "").splitlines() if l.strip())
-                if last_pkgs is not None:
-                    new = cur_pkgs - last_pkgs
-                    for n in new:
-                        if self.wh_unknown_app.get():
-                            s = self._wh_post(self.wh_unknown_app.get(), {"event":"new_app","pkg":n})
-                            self._log(self.wh_log, f"🪝 new_app {n} → {s}\n", BLUE)
-                last_pkgs = cur_pkgs
-                time.sleep(15)
-        threading.Thread(target=_loop, daemon=True).start()
-
-    def _wh_test(self):
-        url = simpledialog.askstring("Test","Webhook URL:", parent=self.root)
-        if not url: return
-        s = self._wh_post(url, {"event":"test","msg":"MegaADB webhook test","ts":int(time.time())})
-        self._log(self.wh_log, f"🧪 → {s}\n", GREEN)
-
-    def _wh_save(self):
-        try:
-            p = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".webhooks.json")
-            data = {"battery_low":self.wh_battery_low.get(),
-                     "charging":self.wh_charging.get(),
-                     "disconnect":self.wh_disconnect.get(),
-                     "unknown_app":self.wh_unknown_app.get()}
-            with open(p,"w",encoding="utf-8") as f: json.dump(data,f,indent=2)
-            self._log(self.wh_log, "💾 Saved\n", GREEN)
-        except Exception as e:
-            self._log(self.wh_log, f"❌ {e}\n", RED)
-
-    def _wh_load(self):
-        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".webhooks.json")
-        if not os.path.exists(p): return
-        try:
-            with open(p, encoding="utf-8") as f: data = json.load(f)
-            self.wh_battery_low.set(data.get("battery_low",""))
-            self.wh_charging.set(data.get("charging",""))
-            self.wh_disconnect.set(data.get("disconnect",""))
-            self.wh_unknown_app.set(data.get("unknown_app",""))
-        except Exception: pass
 
     # ═══════════════════════════════════════════════════════════════════════
     #  v7.13 — FILES PRO (advanced file manager)
