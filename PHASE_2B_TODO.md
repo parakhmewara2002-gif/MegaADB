@@ -12,12 +12,12 @@
 | | Count | Notes |
 |---|---|---|
 | **Total tabs** in original app | 91 (47 baseline + 44 added in v7.1-v7.17) | |
-| **Extracted to package** | 72 | `src/megaadb/tabs/*.py` |
-| **Remaining in main file** | **19** | Mixed batch |
-| **Main file lines** | 11,451 (was 28,164) | |
+| **Extracted to package** | 73 | `src/megaadb/tabs/*.py` |
+| **Remaining in main file** | **18** | All baseline (Batch K) |
+| **Main file lines** | 10,441 (was 28,164) | |
 
 ```
-Progress: █████████████████████░  79% of total tabs extracted
+Progress: ██████████████████████░  80% of total tabs extracted
 ```
 
 ---
@@ -380,5 +380,5 @@ file becomes a thin entry point (~200 lines).
 
 ---
 
-**Last updated**: 2026-05-24 — after 19 commits, 72 tabs extracted.
-**Latest commit**: `refactor(phase-2B): extract files_ultra tab (72 of 91 — 79%)`
+**Last updated**: 2026-05-24 — after 20 commits, 73 tabs extracted (Batch J complete).
+**Latest commit**: `refactor(phase-2B): extract k3_ai tab — closes Batch J (73 of 91 — 80%)`
