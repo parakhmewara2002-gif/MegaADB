@@ -6,12 +6,21 @@ Versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [7.18.3] - 2026-05-24 — Drop the GitHub Pages frontend
+
 ### Removed
 - GitHub Pages landing site (`docs/index.html` + `docs/style.css` +
   `docs/404.html`) and its auto-deploy workflow
   (`.github/workflows/pages.yml`). Pages site disabled at the repo
   level. The GitHub Releases page remains the canonical download
   source — README header no longer links to a landing URL.
+
+The Windows .exe / Linux AppImage / macOS .app binaries shipped in
+this release are functionally identical to v7.18.2 (same sidebar UI,
+same 91 tabs). The version bump exists to keep the changelog honest
+about what's on `main`.
 
 ## [7.18.2] - 2026-05-24 — Sidebar layout + performance pass
 

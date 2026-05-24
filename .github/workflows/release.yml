@@ -128,8 +128,8 @@ jobs:
             <key>CFBundleDisplayName</key><string>MegaADB V7 ULTRA PRO</string>
             <key>CFBundleExecutable</key><string>MegaADB_V7_K3AI_UGGAMER</string>
             <key>CFBundleIdentifier</key><string>com.uggamer.megaadb</string>
-            <key>CFBundleVersion</key><string>7.18.2</string>
-            <key>CFBundleShortVersionString</key><string>7.18.2</string>
+            <key>CFBundleVersion</key><string>7.18.3</string>
+            <key>CFBundleShortVersionString</key><string>7.18.3</string>
             <key>CFBundlePackageType</key><string>APPL</string>
             <key>LSMinimumSystemVersion</key><string>10.13</string>
             <key>NSHighResolutionCapable</key><true/>

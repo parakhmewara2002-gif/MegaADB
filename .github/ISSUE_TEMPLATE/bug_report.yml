@@ -18,7 +18,7 @@ body:
     attributes:
       label: MegaADB version
       description: Shown in the title bar, or `python MegaADB_V7_ULTRA_PRO.py --version`
-      placeholder: "7.18.2"
+      placeholder: "7.18.3"
     validations:
       required: true
 
