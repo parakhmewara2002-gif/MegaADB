@@ -1,0 +1,63 @@
+name: 💡 Feature request
+description: Suggest a new tab, helper, or improvement.
+labels: ["enhancement", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the idea! Before filing, please check:
+          - [Open feature requests](https://github.com/uggamer/megaadb/issues?q=is%3Aissue+label%3Aenhancement)
+          - [CHANGELOG.md](https://github.com/uggamer/megaadb/blob/main/CHANGELOG.md) — your feature may have shipped already
+          - The "What we won't accept" section in [CONTRIBUTING.md](https://github.com/uggamer/megaadb/blob/main/CONTRIBUTING.md) — tracking / stalkerware / unconsented surveillance are hard nos.
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: What kind of change?
+      options:
+        - New tab
+        - Enhancement to existing tab
+        - New helper / API
+        - UI / theme improvement
+        - Performance
+        - Documentation
+        - Build / packaging
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What can't you do today that you want to do?
+      placeholder: |
+        I have 30 devices in a test farm and I want to run the same
+        ADB command on all of them simultaneously without opening
+        30 terminal windows.
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: How would you like MegaADB to solve this? Sketch the UI / API.
+      placeholder: |
+        Add a "broadcast" button next to the device picker that runs
+        the current ADB command on every detected device in parallel
+        and tabs through their output.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Other tools / scripts you've used for this, and why they didn't fit.
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Mockups, links to similar features in other tools, willingness to help implement, etc.

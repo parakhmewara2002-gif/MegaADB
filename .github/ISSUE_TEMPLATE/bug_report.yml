@@ -1,0 +1,108 @@
+name: 🐛 Bug report
+description: Something broke or behaves unexpectedly in MegaADB.
+labels: ["bug", "needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to file a bug! Filling this in fully
+        helps us reproduce the issue 10× faster.
+
+        **Before submitting:**
+          - Search [open issues](https://github.com/uggamer/megaadb/issues?q=is%3Aissue) — your problem may already be tracked.
+          - Try the latest release. We only support the most recent tag.
+          - For security issues use [SECURITY.md](https://github.com/uggamer/megaadb/blob/main/SECURITY.md), not this template.
+
+  - type: input
+    id: version
+    attributes:
+      label: MegaADB version
+      description: Shown in the title bar, or `python MegaADB_V7_ULTRA_PRO.py --version`
+      placeholder: "7.17.0"
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install-method
+    attributes:
+      label: How did you install?
+      options:
+        - Pre-built EXE (Windows)
+        - Pre-built AppImage (Linux)
+        - Pre-built .app (macOS)
+        - "pip install megaadb"
+        - "git clone + python MegaADB_V7_ULTRA_PRO.py"
+        - Other (specify below)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating System
+      options:
+        - Windows 11
+        - Windows 10
+        - Ubuntu / Debian
+        - Fedora / RHEL
+        - Arch / Manjaro
+        - macOS 14 (Sonoma)
+        - macOS 13 (Ventura)
+        - macOS 12 or older
+        - Other (specify in description)
+    validations:
+      required: true
+
+  - type: input
+    id: python
+    attributes:
+      label: Python version
+      description: Output of `python --version`. Skip if using a pre-built binary.
+      placeholder: "Python 3.12.4"
+
+  - type: input
+    id: tab
+    attributes:
+      label: Which tab is involved?
+      description: e.g. "📁 Files Pro", "🔥 Flash Any FW", "🤖 K3 AI". "Whole app" is fine too.
+      placeholder: "🔥 Flash Any FW"
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What went wrong?
+      description: Describe what you expected vs what actually happened.
+      placeholder: |
+        Expected: Click "Flash boot.img" → image flashes.
+        Actual: Click "Flash boot.img" → app freezes for 30 seconds then crashes.
+    validations:
+      required: true
+
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to reproduce
+      description: Numbered list. Include the exact device/firmware if it's flashing/repair related.
+      placeholder: |
+        1. Open app
+        2. Plug in Samsung S22 in Download Mode
+        3. Go to "📲 Samsung DL" tab
+        4. Click "Detect"
+        5. App freezes
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / error message
+      description: |
+        Paste the contents of `megaadb_errors.log` (in the install dir) AND any
+        terminal output. Use code fences (```) so it stays readable.
+      render: shell
+
+  - type: textarea
+    id: extra
+    attributes:
+      label: Anything else?
+      description: Screenshots, the .json from "PDF Reports", device kernel version, etc.
