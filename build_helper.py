@@ -112,6 +112,11 @@ def write_spec(spec_path: Path, name: str, onefile: bool) -> None:
     datas_lit = "[\n        " + ",\n        ".join(repr(d) for d in datas) + "\n    ]"
     hidden_lit = "[\n        " + ",\n        ".join(repr(m) for m in submodules) + "\n    ]"
     icon_lit = repr(icon) if icon else "None"
+    # In onedir mode EXE() must NOT bundle binaries/datas — they go through COLLECT().
+    # Without exclude_binaries=True the COLLECT step fails with
+    # "Resource '<exe-path>' is not a valid file" because EXE produced a
+    # directory that COLLECT then tries to read as a file.
+    exclude_binaries_lit = "False" if onefile else "True"
 
     # Onefile vs onedir is governed by the EXE() / COLLECT() pair below.
     onefile_block = "" if onefile else (
@@ -160,6 +165,7 @@ exe = EXE(
     pyz,
     a.scripts,
 {exe_extras}    [],
+    exclude_binaries={exclude_binaries_lit},
     name='{name}',
     debug=False,
     bootloader_ignore_signals=False,
