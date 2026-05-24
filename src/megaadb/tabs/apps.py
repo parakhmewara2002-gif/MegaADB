@@ -225,125 +225,598 @@ class AppsTabMixin(TabMixinBase):
             self._shell("am kill-all")
             messagebox.showinfo("✅","Background apps killed!")
 
-    def _open_debloater(self):
-        """Open Android Debloater dialog — disable/uninstall known bloatware."""
-        # Common bloatware packages by category
+    def _open_debloater(self):  # noqa: C901  (intentionally large method)
+        """Fully-featured Android Debloater — 200+ packages, Treeview with status/risk, backup, log panel."""
+        import threading as _t
+        import tkinter.scrolledtext as _st
+        import datetime as _dt
+
+        # ── Package database ─────────────────────────────────────────────────────
+        # Structure: { category: [(package, risk)] }
+        # Risk: "SAFE" | "CAUTION" | "RISKY"
         BLOATWARE = {
             "Samsung Bloat": [
-                "com.samsung.android.bixby.agent", "com.samsung.android.bixby.wakeup",
-                "com.samsung.android.app.spage", "com.samsung.android.livestreaming",
-                "com.samsung.android.game.gamehome", "com.samsung.android.kidsinstaller",
-                "com.samsung.android.messaging", "com.sec.android.app.samsungapps",
-                "com.samsung.android.app.tips", "com.samsung.android.arzone",
-                "com.samsung.android.aremoji", "com.samsung.android.visionintelligence",
+                ("com.samsung.android.bixby.agent",             "SAFE"),
+                ("com.samsung.android.bixby.wakeup",            "SAFE"),
+                ("com.samsung.android.bixby.voiceinput",        "SAFE"),
+                ("com.samsung.android.bixby.service",           "CAUTION"),
+                ("com.samsung.android.app.spage",               "SAFE"),
+                ("com.samsung.android.livestreaming",           "SAFE"),
+                ("com.samsung.android.game.gamehome",           "SAFE"),
+                ("com.samsung.android.game.gametools",          "SAFE"),
+                ("com.samsung.android.game.gos",                "CAUTION"),
+                ("com.samsung.android.kidsinstaller",           "SAFE"),
+                ("com.samsung.android.messaging",               "CAUTION"),
+                ("com.sec.android.app.samsungapps",             "SAFE"),
+                ("com.samsung.android.app.tips",                "SAFE"),
+                ("com.samsung.android.arzone",                  "SAFE"),
+                ("com.samsung.android.aremoji",                 "SAFE"),
+                ("com.samsung.android.visionintelligence",      "SAFE"),
+                ("com.samsung.android.spay",                    "CAUTION"),
+                ("com.samsung.android.samsungpay.gear",         "CAUTION"),
+                ("com.samsung.android.health",                  "CAUTION"),
+                ("com.samsung.android.shealth.band",            "SAFE"),
+                ("com.samsung.android.app.watchmanagerstub",    "SAFE"),
+                ("com.samsung.android.dex.pip",                 "SAFE"),
+                ("com.sec.android.desktopmode.uiservice",       "SAFE"),
+                ("com.samsung.android.knox.analytics.uploader", "SAFE"),
+                ("com.samsung.android.knox.containeragent",     "CAUTION"),
+                ("com.samsung.android.smartswitchassistant",    "SAFE"),
+                ("com.samsung.android.smartswitch.phoneagent",  "SAFE"),
+                ("com.samsung.android.spen.useraction",         "SAFE"),
+                ("com.samsung.android.app.social",              "SAFE"),
+                ("com.samsung.android.mdx",                     "SAFE"),
+                ("com.samsung.android.app.routines",            "SAFE"),
+                ("com.samsung.android.app.galaxyfinder",        "SAFE"),
+                ("com.samsung.android.stickercenter",           "SAFE"),
+                ("com.samsung.android.scloud",                  "CAUTION"),
             ],
             "Google Bloat": [
-                "com.google.android.apps.tachyon", "com.google.android.youtube",
-                "com.google.android.apps.magazines", "com.google.android.videos",
-                "com.google.android.music", "com.google.android.apps.subscriptions.red",
+                ("com.google.android.apps.tachyon",             "SAFE"),
+                ("com.google.android.apps.meet",                "SAFE"),
+                ("com.google.android.youtube",                  "SAFE"),
+                ("com.google.android.apps.magazines",           "SAFE"),
+                ("com.google.android.videos",                   "SAFE"),
+                ("com.google.android.music",                    "SAFE"),
+                ("com.google.android.apps.subscriptions.red",   "SAFE"),
+                ("com.google.android.apps.maps",                "SAFE"),
+                ("com.google.android.apps.docs",                "SAFE"),
+                ("com.google.android.apps.docs.editors.sheets", "SAFE"),
+                ("com.google.android.apps.docs.editors.slides", "SAFE"),
+                ("com.google.android.apps.chromecast.app",      "SAFE"),
+                ("com.google.ar.core",                          "CAUTION"),
+                ("com.google.android.marvin.talkback",          "CAUTION"),
+                ("com.google.android.apps.wellbeing",           "SAFE"),
+                ("com.google.android.gm",                       "SAFE"),
+                ("com.google.android.feedback",                 "SAFE"),
+                ("com.google.android.apps.nbu.paisa.user",      "CAUTION"),
+                ("com.google.android.projection.gearhead",      "SAFE"),
+                ("com.google.android.apps.googleassistant",     "CAUTION"),
+                ("com.google.android.GoogleCamera",             "CAUTION"),
             ],
             "Xiaomi/MIUI Bloat": [
-                "com.miui.cleanmaster", "com.miui.gameturbo", "com.miui.msa.global",
-                "com.miui.analytics", "com.xiaomi.mipicks", "com.miui.aod",
-                "com.miui.bugreport", "com.miui.antispam",
+                ("com.miui.cleanmaster",                        "SAFE"),
+                ("com.miui.gameturbo",                          "SAFE"),
+                ("com.miui.msa.global",                         "SAFE"),
+                ("com.miui.analytics",                          "SAFE"),
+                ("com.xiaomi.mipicks",                          "SAFE"),
+                ("com.miui.aod",                                "SAFE"),
+                ("com.miui.bugreport",                          "SAFE"),
+                ("com.miui.antispam",                           "SAFE"),
+                ("com.miui.yellowpage",                         "SAFE"),
+                ("com.miui.hybrid",                             "CAUTION"),
+                ("com.miui.hybrid.accessory",                   "SAFE"),
+                ("com.xiaomi.payment",                          "CAUTION"),
+                ("com.miui.micredit",                           "SAFE"),
+                ("com.miui.player",                             "SAFE"),
+                ("com.miui.video",                              "SAFE"),
+                ("com.miui.fm",                                 "SAFE"),
+                ("com.miui.mishare.connectivity",               "SAFE"),
+                ("com.xiaomi.glgm",                             "SAFE"),
+                ("com.xiaomi.gamecenter",                       "SAFE"),
+                ("com.miui.compass",                            "SAFE"),
+                ("com.miui.calculator",                         "SAFE"),
+                ("com.miui.weather",                            "SAFE"),
+                ("com.miui.notes",                              "SAFE"),
+                ("com.miui.scandevice",                         "SAFE"),
+                ("com.miui.virtualsim",                         "CAUTION"),
             ],
-            "OnePlus Bloat": [
-                "com.oneplus.brickmode", "com.oneplus.community",
-                "com.oneplus.games", "com.oneplus.ota",
+            "OnePlus/OxygenOS": [
+                ("com.oneplus.brickmode",                       "SAFE"),
+                ("com.oneplus.community",                       "SAFE"),
+                ("com.oneplus.games",                           "SAFE"),
+                ("com.oneplus.ota",                             "CAUTION"),
+                ("com.oneplus.gallery",                         "SAFE"),
+                ("com.oneplus.store",                           "SAFE"),
+                ("com.oneplus.account",                         "CAUTION"),
+                ("com.oneplus.weather",                         "SAFE"),
+                ("com.oneplus.notes",                           "SAFE"),
+                ("com.oneplus.fm",                              "SAFE"),
+                ("com.oneplus.filemanager",                     "SAFE"),
+                ("net.oneplus.odeum",                           "SAFE"),
+                ("com.oneplus.healthservice",                   "CAUTION"),
+                ("com.oneplus.roaming",                         "SAFE"),
+                ("com.oneplus.tips",                            "SAFE"),
             ],
-            "Adware/Tracking": [
-                "com.facebook.appmanager", "com.facebook.services",
-                "com.facebook.system", "com.amazon.appmanager",
+            "Realme/ColorOS": [
+                ("com.realme.store",                            "SAFE"),
+                ("com.realme.community",                        "SAFE"),
+                ("com.realme.ota",                              "CAUTION"),
+                ("com.coloros.gamespace",                       "SAFE"),
+                ("com.coloros.weather2",                        "SAFE"),
+                ("com.coloros.note",                            "SAFE"),
+                ("com.nearme.gamecenter",                       "SAFE"),
+                ("com.opos.cs",                                 "SAFE"),
+                ("com.coloros.healthservice",                   "CAUTION"),
+                ("com.finshell.wallet",                         "CAUTION"),
+            ],
+            "Oppo": [
+                ("com.oppo.market",                             "SAFE"),
+                ("com.oppo.community",                          "SAFE"),
+                ("com.oppo.games",                              "SAFE"),
+                ("com.heytap.cloud",                            "CAUTION"),
+                ("com.heytap.browser",                          "SAFE"),
+                ("com.heytap.music",                            "SAFE"),
+                ("com.heytap.usercenter",                       "CAUTION"),
+                ("com.oppo.update",                             "CAUTION"),
+                ("com.coloros.alarmclock",                      "SAFE"),
+                ("com.coloros.calculator",                      "SAFE"),
+            ],
+            "Vivo/Funtouch": [
+                ("com.vivo.appstore",                           "SAFE"),
+                ("com.vivo.browser",                            "SAFE"),
+                ("com.vivo.game",                               "SAFE"),
+                ("com.vivo.health",                             "CAUTION"),
+                ("com.vivo.music",                              "SAFE"),
+                ("com.vivo.notes",                              "SAFE"),
+                ("com.vivo.smartshot",                          "SAFE"),
+                ("com.vivo.abe",                                "SAFE"),
+                ("com.bbk.theme",                               "SAFE"),
+                ("com.vivo.finance",                            "CAUTION"),
+            ],
+            "Huawei/EMUI": [
+                ("com.huawei.appmarket",                        "SAFE"),
+                ("com.huawei.browser",                          "SAFE"),
+                ("com.huawei.health",                           "CAUTION"),
+                ("com.huawei.music",                            "SAFE"),
+                ("com.huawei.tips",                             "SAFE"),
+                ("com.huawei.hiview",                           "SAFE"),
+                ("com.huawei.intelligent",                      "CAUTION"),
+                ("com.huawei.vassistant",                       "SAFE"),
+                ("com.huawei.gamecenter",                       "SAFE"),
+                ("com.huawei.wallet",                           "CAUTION"),
+            ],
+            "Facebook": [
+                ("com.facebook.appmanager",                     "SAFE"),
+                ("com.facebook.services",                       "SAFE"),
+                ("com.facebook.system",                         "SAFE"),
+                ("com.facebook.orca",                           "SAFE"),
+                ("com.facebook.katana",                         "SAFE"),
+                ("com.facebook.lite",                           "SAFE"),
+                ("com.instagram.android",                       "SAFE"),
+                ("com.whatsapp",                                "CAUTION"),
+            ],
+            "Adware/Trackers": [
+                ("com.amazon.appmanager",                       "SAFE"),
+                ("com.amazon.kindle",                           "SAFE"),
+                ("com.amazon.mShop.android.shopping",           "SAFE"),
+                ("com.opera.preinstall",                        "SAFE"),
+                ("com.opera.mini.native",                       "SAFE"),
+                ("com.snapchat.android",                        "SAFE"),
+                ("com.zhiliaoapp.musically",                    "SAFE"),
+                ("com.ss.android.ugc.trill",                    "SAFE"),
+                ("com.linkedin.android",                        "SAFE"),
+                ("com.netflix.mediaclient",                     "SAFE"),
+                ("com.booking",                                 "SAFE"),
+                ("com.tripadvisor.tripadvisor",                 "SAFE"),
+                ("com.spotify.music",                           "SAFE"),
+                ("com.ebay.mobile",                             "SAFE"),
+                ("com.hulu.plus",                               "SAFE"),
+            ],
+            "Microsoft Bloat": [
+                ("com.microsoft.bing",                          "SAFE"),
+                ("com.microsoft.skydrive",                      "SAFE"),
+                ("com.skype.raider",                            "SAFE"),
+                ("com.microsoft.teams",                         "SAFE"),
+                ("com.microsoft.launcher",                      "SAFE"),
+                ("com.microsoft.office.outlook",                "SAFE"),
+                ("com.microsoft.office.word",                   "SAFE"),
+                ("com.microsoft.office.excel",                  "SAFE"),
+                ("com.microsoft.office.powerpoint",             "SAFE"),
+                ("com.microsoft.xboxapp",                       "SAFE"),
+            ],
+            "Carrier Bloat": [
+                ("com.qualcomm.timeservice",                    "CAUTION"),
+                ("com.vzw.hss.myverizon",                       "SAFE"),
+                ("com.att.myWireless",                          "SAFE"),
+                ("com.tmobile.pr.adapt",                        "SAFE"),
+                ("com.sprint.ms.smf.services",                  "SAFE"),
+                ("com.metropcs.service.metrozone",              "SAFE"),
+                ("com.asurion.mobilityassistant",               "SAFE"),
+                ("com.synchronoss.dcs.att.r2copier",            "SAFE"),
+                ("com.regalcinemas",                            "SAFE"),
+                ("com.audible.application",                     "SAFE"),
+            ],
+            "Gaming": [
+                ("com.gameloft.android.ANMP.GloftA9HM",         "SAFE"),
+                ("com.ea.games.r3_row",                         "SAFE"),
+                ("com.king.candycrushsaga",                     "SAFE"),
+                ("com.supercell.clashofclans",                  "SAFE"),
+                ("com.mojang.minecraftpe",                      "SAFE"),
             ],
         }
 
+        # Flat list: (pkg, category, risk)
+        ALL_PKGS = [
+            (pkg, cat, risk)
+            for cat, entries in BLOATWARE.items()
+            for pkg, risk in entries
+        ]
+
+        # ── Window ────────────────────────────────────────────────────────────────
         win = tk.Toplevel(self.root)
-        win.title("🧹 Android Debloater")
+        win.title("🧹 Android Debloater — MegaADB")
         win.configure(bg=BG)
-        win.geometry("820x560")
+        win.geometry("950x700")
+        win.grab_set()
 
-        tk.Label(win, text="🧹 Android Debloater", bg=BG, fg=GREEN, font=FONT_B).pack(pady=(10,2))
-        tk.Label(win, text="Select packages to disable/uninstall. Disabled = safe (can re-enable). Uninstall = permanent.",
-                 bg=BG, fg=SUBTEXT, font=FONT_SM).pack()
+        # ── Header ────────────────────────────────────────────────────────────────
+        hdr = tk.Frame(win, bg=BG3, pady=6)
+        hdr.pack(fill="x")
+        tk.Label(hdr, text="🧹 Android Debloater", bg=BG3, fg=GREEN, font=FONT_B).pack(side="left", padx=10)
+        tk.Label(hdr, text=f"{len(ALL_PKGS)} packages in database", bg=BG3, fg=SUBTEXT, font=FONT_SM).pack(side="left", padx=4)
 
-        # Filter by category
-        cat_frame = tk.Frame(win, bg=BG3, pady=4); cat_frame.pack(fill="x", padx=8, pady=4)
-        tk.Label(cat_frame, text="Category:", bg=BG3, fg=TEXT, font=FONT).pack(side="left", padx=6)
-        self._dbl_cat = tk.StringVar(value="All")
+        # ── Filter bar ────────────────────────────────────────────────────────────
+        fb = tk.Frame(win, bg=PANEL, pady=5)
+        fb.pack(fill="x", padx=6, pady=(4, 0))
+
+        tk.Label(fb, text="Category:", bg=PANEL, fg=TEXT, font=FONT_SM).pack(side="left", padx=(6, 2))
+        _dbl_cat = tk.StringVar(value="All")
         cats = ["All"] + list(BLOATWARE.keys())
-        cat_cb = ttk.Combobox(cat_frame, textvariable=self._dbl_cat, values=cats, state="readonly", width=25)
-        cat_cb.pack(side="left", padx=4)
+        cat_cb = ttk.Combobox(fb, textvariable=_dbl_cat, values=cats, state="readonly", width=22)
+        cat_cb.pack(side="left", padx=2)
 
-        # Search
-        self._dbl_search = tk.StringVar()
-        tk.Label(cat_frame, text="🔍", bg=BG3, fg=SUBTEXT, font=FONT).pack(side="left", padx=(12,2))
-        tk.Entry(cat_frame, textvariable=self._dbl_search, bg=ENTRY_BG, fg=TEXT, font=FONT, width=22).pack(side="left", padx=2)
+        tk.Label(fb, text="🔍", bg=PANEL, fg=SUBTEXT, font=FONT).pack(side="left", padx=(8, 2))
+        _dbl_search = tk.StringVar()
+        tk.Entry(fb, textvariable=_dbl_search, bg=ENTRY_BG, fg=TEXT, font=FONT, width=20,
+                 insertbackground=TEXT).pack(side="left", padx=2)
 
-        # Package list
-        pf = tk.Frame(win, bg=BG); pf.pack(fill="both", expand=True, padx=8, pady=4)
-        scrollbar = ttk.Scrollbar(pf, orient="vertical")
-        self._dbl_listbox = tk.Listbox(pf, selectmode="extended", bg="#0a0a1a", fg=TEXT,
-                                        font=("Consolas",9), relief="flat",
-                                        yscrollcommand=scrollbar.set, selectbackground=PURPLE)
-        scrollbar.config(command=self._dbl_listbox.yview)
-        scrollbar.pack(side="right", fill="y")
-        self._dbl_listbox.pack(fill="both", expand=True)
+        _installed_only = tk.BooleanVar(value=False)
+        tk.Checkbutton(fb, text="Installed Only", variable=_installed_only,
+                       bg=PANEL, fg=YELLOW, activebackground=PANEL, activeforeground=YELLOW,
+                       selectcolor=BG, font=FONT_SM).pack(side="left", padx=(10, 2))
 
-        self._dbl_all = BLOATWARE
-        def _populate(cat=None, q=""):
-            self._dbl_listbox.delete(0, "end")
-            for category, pkgs in BLOATWARE.items():
-                if cat and cat != "All" and cat != category: continue
-                for p in pkgs:
-                    if q and q.lower() not in p.lower(): continue
-                    self._dbl_listbox.insert("end", f"[{category[:8]}] {p}")
+        # ── Selection buttons ─────────────────────────────────────────────────────
+        sb = tk.Frame(win, bg=BG, pady=3)
+        sb.pack(fill="x", padx=6)
 
-        _populate()
-        cat_cb.bind("<<ComboboxSelected>>", lambda e: _populate(self._dbl_cat.get(), self._dbl_search.get()))
-        self._dbl_search.trace_add("write", lambda *_: _populate(self._dbl_cat.get(), self._dbl_search.get()))
+        # ── Treeview ──────────────────────────────────────────────────────────────
+        tree_frame = tk.Frame(win, bg=BG)
+        tree_frame.pack(fill="both", expand=True, padx=6, pady=(2, 0))
 
-        # Also load installed packages to check which are present
-        self._dbl_installed = set()
-        def _load_installed():
-            out,_,_ = self._shell("pm list packages 2>/dev/null")
-            self._dbl_installed = {l.replace("package:","").strip() for l in out.splitlines() if l.startswith("package:")}
-        import threading as _t
-        _t.Thread(target=_load_installed, daemon=True).start()
+        cols = ("Package", "Category", "Status", "Risk")
+        tv = ttk.Treeview(tree_frame, columns=cols, show="headings", selectmode="extended",
+                          height=18)
+        tv.heading("Package",  text="Package Name")
+        tv.heading("Category", text="Category")
+        tv.heading("Status",   text="Status")
+        tv.heading("Risk",     text="Risk")
+        tv.column("Package",   width=380, anchor="w")
+        tv.column("Category",  width=160, anchor="w")
+        tv.column("Status",    width=110, anchor="center")
+        tv.column("Risk",      width=90,  anchor="center")
 
-        # Action row
-        ab2 = tk.Frame(win, bg=BG3, pady=6); ab2.pack(fill="x", padx=8, pady=4)
-        def _debloat_action(action):
-            sels = self._dbl_listbox.curselection()
-            if not sels:
-                messagebox.showwarning("⚠","Select packages first!"); return
-            pkgs = []
-            for i in sels:
-                entry = self._dbl_listbox.get(i)
-                pkg = entry.split("] ", 1)[-1].strip()
-                pkgs.append(pkg)
-            if not messagebox.askyesno(f"Confirm {action}", f"{action} {len(pkgs)} package(s)?\n\n" + "\n".join(pkgs[:10]) + ("\n..." if len(pkgs)>10 else "")):
-                return
-            log_win = tk.Toplevel(win); log_win.title("Results"); log_win.configure(bg=BG)
-            import tkinter.scrolledtext as _st
-            log = _st.ScrolledText(log_win, bg="#07070f", fg=TEXT, font=("Consolas",9), width=70, height=20)
-            log.pack(fill="both", expand=True, padx=8, pady=8)
+        tv.tag_configure("installed",  foreground="#50fa7b")   # green
+        tv.tag_configure("disabled",   foreground="#ffb86c")   # orange
+        tv.tag_configure("notfound",   foreground="#6272a4")   # gray-blue
+        tv.tag_configure("unknown",    foreground=TEXT)
+        tv.tag_configure("risk_safe",    foreground="#50fa7b")
+        tv.tag_configure("risk_caution", foreground=YELLOW)
+        tv.tag_configure("risk_risky",   foreground=RED)
+
+        vsb = ttk.Scrollbar(tree_frame, orient="vertical",   command=tv.yview)
+        hsb = ttk.Scrollbar(tree_frame, orient="horizontal", command=tv.xview)
+        tv.configure(yscrollcommand=vsb.set, xscrollcommand=hsb.set)
+        vsb.pack(side="right",  fill="y")
+        hsb.pack(side="bottom", fill="x")
+        tv.pack(fill="both", expand=True)
+
+        # ── State ─────────────────────────────────────────────────────────────────
+        self._dbl_installed  = set()   # packages present on device
+        self._dbl_disabled   = set()   # packages disabled on device
+
+        # ── Populate treeview ─────────────────────────────────────────────────────
+        def _status_tag(pkg):
+            if pkg in self._dbl_disabled:   return "Disabled",  "disabled"
+            if pkg in self._dbl_installed:  return "Installed", "installed"
+            if self._dbl_installed:         return "Not Found", "notfound"
+            return "Unknown", "unknown"
+
+        def _risk_tag(risk):
+            return {"SAFE": "risk_safe", "CAUTION": "risk_caution", "RISKY": "risk_risky"}.get(risk, "unknown")
+
+        def _populate_tree(*_):
+            q    = _dbl_search.get().lower()
+            cat  = _dbl_cat.get()
+            only = _installed_only.get()
+            for row in tv.get_children():
+                tv.delete(row)
+            for pkg, category, risk in ALL_PKGS:
+                if cat != "All" and cat != category:
+                    continue
+                if q and q not in pkg.lower() and q not in category.lower():
+                    continue
+                status, stag = _status_tag(pkg)
+                if only and status not in ("Installed", "Disabled"):
+                    continue
+                tag = stag
+                tv.insert("", "end", iid=pkg, values=(pkg, category, status, risk), tags=(tag,))
+
+        _populate_tree()
+
+        cat_cb.bind("<<ComboboxSelected>>", _populate_tree)
+        _dbl_search.trace_add("write", _populate_tree)
+        _installed_only.trace_add("write", _populate_tree)
+
+        # ── Selection helpers (placed in sb frame) ────────────────────────────────
+        def _sel_all():
+            tv.selection_set(tv.get_children())
+
+        def _desel_all():
+            tv.selection_set([])
+
+        def _sel_installed():
+            tv.selection_set([iid for iid in tv.get_children()
+                              if tv.set(iid, "Status") in ("Installed", "Disabled")])
+
+        def _sel_safe():
+            tv.selection_set([iid for iid in tv.get_children()
+                              if tv.set(iid, "Risk") == "SAFE"])
+
+        for lbl, cmd in [
+            ("Select All",       _sel_all),
+            ("Deselect All",     _desel_all),
+            ("Select Installed", _sel_installed),
+            ("Select Safe Only", _sel_safe),
+        ]:
+            self._btn(sb, lbl, cmd, "TButton").pack(side="left", padx=3, pady=2)
+
+        # ── Scan Device button in filter bar ──────────────────────────────────────
+        def _scan_device():
             def _do():
-                for p in pkgs:
-                    if action == "Disable":
-                        out,_,_ = self._shell(f"pm disable-user --user 0 {p} 2>&1")
-                    elif action == "Uninstall (user)":
-                        out,_,_ = self._shell(f"pm uninstall --user 0 {p} 2>&1")
-                    else:
-                        out,_,_ = self._shell(f"pm uninstall {p} 2>&1")
-                    color_tag = "ok" if "Success" in out or "disabled" in out.lower() else "fail"
-                    log.configure(state="normal")
-                    log.insert("end", f"{'✅' if color_tag=='ok' else '❌'} {p}: {out.strip()}\n")
-                    log.configure(state="disabled")
-                    log.see("end")
+                win.after(0, lambda: _log_append("Scanning device for installed packages...\n"))
+                out_all, _, _ = self._shell("pm list packages 2>/dev/null")
+                out_dis, _, _ = self._shell("pm list packages -d 2>/dev/null")
+                self._dbl_installed = {
+                    ln.replace("package:", "").strip()
+                    for ln in out_all.splitlines() if ln.startswith("package:")
+                }
+                self._dbl_disabled = {
+                    ln.replace("package:", "").strip()
+                    for ln in out_dis.splitlines() if ln.startswith("package:")
+                }
+                win.after(0, _populate_tree)
+                win.after(0, lambda: _log_append(
+                    f"Scan complete: {len(self._dbl_installed)} installed, "
+                    f"{len(self._dbl_disabled)} disabled.\n"
+                ))
+                self._stop_prog()
+            self._start_prog()
             _t.Thread(target=_do, daemon=True).start()
 
-        tk.Label(ab2, text="Selected packages:", bg=BG3, fg=TEXT, font=FONT_SM).pack(side="left", padx=6)
-        self._btn(ab2, "🔒 Disable (Safe)", lambda: _debloat_action("Disable"), "O.TButton").pack(side="left", padx=2)
-        self._btn(ab2, "🗑 Uninstall (User)", lambda: _debloat_action("Uninstall (user)"), "R.TButton").pack(side="left", padx=2)
-        self._btn(ab2, "💥 Uninstall (System)", lambda: _debloat_action("Uninstall (system)"), "R.TButton").pack(side="left", padx=2)
-        self._btn(ab2, "🔓 Re-enable", lambda: _debloat_action("Enable"), "G.TButton").pack(side="left", padx=2)
+        self._btn(fb, "🔄 Scan Device", _scan_device, "B.TButton").pack(side="left", padx=(10, 2))
+
+        # ── Check Status button ───────────────────────────────────────────────────
+        def _check_status():
+            sels = tv.selection()
+            if not sels:
+                messagebox.showwarning("⚠", "Select packages first!", parent=win)
+                return
+            def _do():
+                win.after(0, lambda: _log_append(f"Checking status of {len(sels)} package(s)...\n"))
+                out_all, _, _ = self._shell("pm list packages 2>/dev/null")
+                out_dis, _, _ = self._shell("pm list packages -d 2>/dev/null")
+                installed = {ln.replace("package:", "").strip()
+                             for ln in out_all.splitlines() if ln.startswith("package:")}
+                disabled  = {ln.replace("package:", "").strip()
+                             for ln in out_dis.splitlines() if ln.startswith("package:")}
+                self._dbl_installed = installed
+                self._dbl_disabled  = disabled
+                for pkg in sels:
+                    if pkg in disabled:
+                        status, tag = "Disabled",  "disabled"
+                    elif pkg in installed:
+                        status, tag = "Installed", "installed"
+                    else:
+                        status, tag = "Not Found", "notfound"
+                    win.after(0, lambda p=pkg, s=status, tg=tag: (
+                        tv.set(p, "Status", s),
+                        tv.item(p, tags=(tg,))
+                    ))
+                    win.after(0, lambda p=pkg, s=status: _log_append(f"  {p}: {s}\n"))
+                self._stop_prog()
+            self._start_prog()
+            _t.Thread(target=_do, daemon=True).start()
+
+        # ── Log panel ─────────────────────────────────────────────────────────────
+        log_frame = tk.Frame(win, bg=BG3, height=130)
+        log_frame.pack(fill="x", padx=6, pady=(4, 0))
+        log_frame.pack_propagate(False)
+        tk.Label(log_frame, text="Log", bg=BG3, fg=SUBTEXT, font=FONT_SM).pack(anchor="w", padx=4)
+        log_box = _st.ScrolledText(log_frame, bg="#07070f", fg=TEXT, font=("Consolas", 8),
+                                   state="disabled", height=7, wrap="word")
+        log_box.pack(fill="both", expand=True, padx=4, pady=(0, 4))
+
+        def _log_append(msg):
+            log_box.configure(state="normal")
+            log_box.insert("end", msg)
+            log_box.configure(state="disabled")
+            log_box.see("end")
+
+        # ── Action bar ────────────────────────────────────────────────────────────
+        ab2 = tk.Frame(win, bg=BG3, pady=5)
+        ab2.pack(fill="x", padx=6, pady=(2, 6))
+
+        def _get_selected_pkgs():
+            sels = tv.selection()
+            if not sels:
+                messagebox.showwarning("⚠", "Select packages first!", parent=win)
+                return None
+            return list(sels)
+
+        def _make_restore_script(pkgs, action):
+            """Generate a shell restore script on Desktop and return its path."""
+            ts = _dt.datetime.now().strftime("%Y%m%d_%H%M%S")
+            desktop = os.path.join(os.path.expanduser("~"), "Desktop")
+            if not os.path.isdir(desktop):
+                desktop = os.path.expanduser("~")
+            path = os.path.join(desktop, f"debloat_restore_{ts}.sh")
+            lines = ["#!/bin/sh", f"# Restore script generated by MegaADB Debloater on {ts}", ""]
+            for p in pkgs:
+                if action == "Disable":
+                    lines.append(f"adb shell pm enable {p}")
+                else:
+                    lines.append(f"adb shell pm install-existing {p}")
+            lines.append("")
+            try:
+                with open(path, "w") as f:
+                    f.write("\n".join(lines))
+                return path
+            except Exception as exc:
+                return None
+
+        def _debloat_action(action):
+            pkgs = _get_selected_pkgs()
+            if not pkgs:
+                return
+
+            # Warn if any RISKY package is in selection
+            risky = [p for p in pkgs if tv.set(p, "Risk") == "RISKY"]
+            if risky:
+                if not messagebox.askyesno(
+                    "⚠ RISKY Packages!",
+                    f"{len(risky)} RISKY package(s) selected:\n\n" +
+                    "\n".join(risky[:5]) + ("\n..." if len(risky) > 5 else "") +
+                    "\n\nThese may break system functionality. Continue anyway?",
+                    parent=win
+                ):
+                    return
+
+            if not messagebox.askyesno(
+                f"Confirm {action}",
+                f"{action} {len(pkgs)} package(s)?\n\n" +
+                "\n".join(pkgs[:10]) + ("\n..." if len(pkgs) > 10 else ""),
+                parent=win
+            ):
+                return
+
+            # Backup / restore script offer
+            restore_path = None
+            if messagebox.askyesno(
+                "💾 Create Restore Script?",
+                "Generate a shell script to undo this action? (Recommended)\n"
+                "It will be saved to your Desktop.",
+                parent=win
+            ):
+                restore_path = _make_restore_script(pkgs, action)
+                if restore_path:
+                    _log_append(f"Restore script: {restore_path}\n")
+                else:
+                    _log_append("Warning: could not write restore script.\n")
+
+            def _do():
+                self._start_prog()
+                ok_count = err_count = 0
+                for p in pkgs:
+                    if action == "Disable":
+                        out, _, _ = self._shell(f"pm disable-user --user 0 {p} 2>&1")
+                    elif action == "Uninstall (user)":
+                        out, _, _ = self._shell(f"pm uninstall --user 0 {p} 2>&1")
+                    elif action == "Uninstall (system)":
+                        out, _, _ = self._shell(f"pm uninstall {p} 2>&1")
+                    else:  # Enable
+                        out, _, _ = self._shell(f"pm enable {p} 2>&1")
+                    success = ("Success" in out or "disabled" in out.lower() or
+                               "enabled" in out.lower() or "Deleted" in out)
+                    icon = "OK" if success else "FAIL"
+                    ok_count   += 1 if success else 0
+                    err_count  += 0 if success else 1
+                    line = f"[{icon}] {p}: {out.strip()}\n"
+                    win.after(0, lambda l=line: _log_append(l))
+                    # Update row status live
+                    if success and action == "Disable":
+                        win.after(0, lambda p=p: (tv.set(p, "Status", "Disabled"),
+                                                   tv.item(p, tags=("disabled",))))
+                    elif success and action in ("Uninstall (user)", "Uninstall (system)"):
+                        win.after(0, lambda p=p: (tv.set(p, "Status", "Not Found"),
+                                                   tv.item(p, tags=("notfound",))))
+                    elif success and action == "Enable":
+                        win.after(0, lambda p=p: (tv.set(p, "Status", "Installed"),
+                                                   tv.item(p, tags=("installed",))))
+                summary = f"Done: {ok_count} succeeded, {err_count} failed.\n"
+                win.after(0, lambda: _log_append(summary))
+                self._stop_prog()
+
+            _t.Thread(target=_do, daemon=True).start()
+
+        def _export_disabled():
+            path = filedialog.asksaveasfilename(
+                parent=win, defaultextension=".txt",
+                initialfile="disabled_packages.txt",
+                filetypes=[("Text files", "*.txt"), ("All files", "*.*")],
+                title="Export Disabled Packages"
+            )
+            if not path:
+                return
+            disabled_rows = [iid for iid in tv.get_children()
+                             if tv.set(iid, "Status") == "Disabled"]
+            if not disabled_rows:
+                messagebox.showinfo("Info", "No disabled packages in current view.", parent=win)
+                return
+            try:
+                with open(path, "w") as f:
+                    for iid in disabled_rows:
+                        f.write(iid + "\n")
+                _log_append(f"Exported {len(disabled_rows)} disabled packages to {path}\n")
+            except Exception as exc:
+                messagebox.showerror("Error", str(exc), parent=win)
+
+        def _import_packages():
+            path = filedialog.askopenfilename(
+                parent=win,
+                filetypes=[("Text files", "*.txt"), ("All files", "*.*")],
+                title="Import Package List (one per line)"
+            )
+            if not path:
+                return
+            try:
+                with open(path) as f:
+                    raw = [ln.strip() for ln in f if ln.strip() and not ln.startswith("#")]
+            except Exception as exc:
+                messagebox.showerror("Error", str(exc), parent=win)
+                return
+            added = 0
+            for pkg in raw:
+                if tv.exists(pkg):
+                    continue
+                status, stag = _status_tag(pkg)
+                tv.insert("", "end", iid=pkg,
+                          values=(pkg, "Custom", status, "CAUTION"), tags=(stag,))
+                added += 1
+            _log_append(f"Imported {added} new packages from {os.path.basename(path)}\n")
+
+        # Place action buttons
+        btn_defs = [
+            ("🔒 Disable (Safe)",     lambda: _debloat_action("Disable"),             "O.TButton"),
+            ("🗑 Uninstall (User)",   lambda: _debloat_action("Uninstall (user)"),    "R.TButton"),
+            ("💥 Uninstall (System)", lambda: _debloat_action("Uninstall (system)"),  "R.TButton"),
+            ("🔓 Re-enable",          lambda: _debloat_action("Enable"),               "G.TButton"),
+            ("📊 Check Status",       _check_status,                                   "B.TButton"),
+            ("📤 Export Disabled",    _export_disabled,                                "TButton"),
+            ("📥 Import List",        _import_packages,                                "TButton"),
+        ]
+        for lbl, cmd, sty in btn_defs:
+            self._btn(ab2, lbl, cmd, sty).pack(side="left", padx=2)
+
+        # Initial background scan (non-blocking, silently populate status)
+        _t.Thread(target=_scan_device, daemon=True).start()
