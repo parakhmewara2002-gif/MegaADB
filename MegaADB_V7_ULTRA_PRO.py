@@ -92,6 +92,11 @@ try:
     from megaadb.tabs.universal_flasher import UniversalFlasherTabMixin
     from megaadb.tabs.files_ultra import FilesUltraTabMixin
     from megaadb.tabs.k3_ai import K3AiTabMixin
+    from megaadb.tabs.file_explorer import FileExplorerTabMixin
+    from megaadb.tabs.whatsapp import WhatsappTabMixin
+    from megaadb.tabs.apps import AppsTabMixin
+    from megaadb.tabs.app_analyzer import AppAnalyzerTabMixin
+    from megaadb.tabs.bulk_apk import BulkApkTabMixin
     _PKG_AVAILABLE = True
 except ImportError:
     # Fallback: package not installed — use inline definitions below
@@ -245,6 +250,16 @@ except ImportError:
     class FilesUltraTabMixin:      # type: ignore
         pass
     class K3AiTabMixin:            # type: ignore
+        pass
+    class FileExplorerTabMixin:    # type: ignore
+        pass
+    class WhatsappTabMixin:        # type: ignore
+        pass
+    class AppsTabMixin:            # type: ignore
+        pass
+    class AppAnalyzerTabMixin:     # type: ignore
+        pass
+    class BulkApkTabMixin:         # type: ignore
         pass
     _PKG_AVAILABLE = False
 
@@ -486,6 +501,11 @@ class MegaADB(
     UniversalFlasherTabMixin,
     FilesUltraTabMixin,
     K3AiTabMixin,
+    FileExplorerTabMixin,
+    WhatsappTabMixin,
+    AppsTabMixin,
+    AppAnalyzerTabMixin,
+    BulkApkTabMixin,
 ):
     def __init__(self, root):
         self.root = root
@@ -1269,164 +1289,6 @@ class MegaADB(
         e = tk.Entry(parent, textvariable=v, bg=PANEL, fg=TEXT, font=FONT,
                     insertbackground=GREEN, relief="flat", width=width, **kw)
         return e, v
-
-    # ─────────────────────────────────────────
-    #  TAB 1 — FILE EXPLORER
-    # ─────────────────────────────────────────
-    def _tab_file_explorer(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="📁 Files")
-
-        # Path bar
-        pb = tk.Frame(frame, bg=BG3, pady=5)
-        pb.pack(fill="x", padx=4, pady=(4,0))
-        self._btn(pb, "⬆ Up", self._go_up).pack(side="left", padx=3)
-        self._btn(pb, "🏠", lambda: self._navigate("/sdcard")).pack(side="left", padx=2)
-        self._btn(pb, "🔄", self._refresh_files).pack(side="left", padx=2)
-        self._btn(pb, "📸 Screenshot", self._take_screenshot, "P.TButton").pack(side="left", padx=2)
-        self._btn(pb, "📂 Open in PC", self._open_in_pc).pack(side="left", padx=2)
-
-        pe, self.path_var = self._entry(pb, self.path_var, width=55)
-        pe.pack(side="left", padx=8, ipady=4, fill="x", expand=True)
-        pe.bind("<Return>", lambda e: self._navigate(self.path_var.get()))
-        self._btn(pb, "Go →", lambda: self._navigate(self.path_var.get())).pack(side="left", padx=4)
-
-        # Body
-        body = tk.Frame(frame, bg=BG)
-        body.pack(fill="both", expand=True, padx=4, pady=4)
-
-        # Sidebar shortcuts
-        sb = tk.Frame(body, bg=BG3, width=155)
-        sb.pack(side="left", fill="y", padx=(0,4))
-        sb.pack_propagate(False)
-        tk.Label(sb, text="📌 Quick Access", bg=BG3, fg=GREEN, font=FONT_B).pack(pady=8)
-        shorts = [
-            ("📱 /sdcard", "/sdcard"), ("💬 WhatsApp", "/sdcard/Android/media/com.whatsapp/WhatsApp"),
-            ("💼 WA Biz", "/sdcard/Android/media/com.whatsapp.w4b/WhatsApp Business"),
-            ("📷 DCIM", "/sdcard/DCIM"), ("🖼 Pictures", "/sdcard/Pictures"),
-            ("🎵 Music", "/sdcard/Music"), ("📥 Downloads", "/sdcard/Download"),
-            ("🎬 Movies", "/sdcard/Movies"), ("🤖 Android", "/sdcard/Android"),
-            ("📦 APKs", "/sdcard/Download"), ("🗂 Documents", "/sdcard/Documents"),
-            ("💾 Root /", "/"), ("⚙ System", "/system"), ("💿 Data", "/data"),
-        ]
-        for name, path in shorts:
-            tk.Button(sb, text=name, bg=BG3, fg=TEXT, font=("Consolas",8), relief="flat",
-                     anchor="w", command=lambda p=path: self._navigate(p),
-                     activebackground=ACCENT, activeforeground=GREEN
-                     ).pack(fill="x", padx=4, pady=1, ipady=3)
-
-        # File tree
-        tf, self.file_tree = self._make_tree(body,
-            ("Name","Type","Size","Date","Permissions"),
-            (320, 90, 90, 130, 120))
-        tf.pack(side="left", fill="both", expand=True)
-        self.file_tree.bind("<Double-1>", self._file_dbl_click)
-        self.file_tree.bind("<Button-3>", self._file_ctx)
-
-        # Action bar
-        ab = tk.Frame(frame, bg="#070712", pady=5)
-        ab.pack(fill="x", padx=4)
-        for txt, cmd, sty in [
-            ("⬇ Pull", self._pull_selected, "G.TButton"),
-            ("⬆ Push", self._push_file, "B.TButton"),
-            ("🗑 Delete", self._delete_selected, "R.TButton"),
-            ("📁 New Folder", self._create_folder, "TButton"),
-            ("✏ Rename", self._rename_item, "TButton"),
-            ("📋 Copy Path", self._copy_path, "TButton"),
-            ("🔍 Search", self._search_files, "Y.TButton"),
-            ("📊 Disk Usage", self._disk_usage, "O.TButton"),
-            ("🗜 Zip", self._zip_selected, "P.TButton"),
-            ("📝 View File", self._view_file, "TButton"),
-        ]:
-            self._btn(ab, txt, cmd, sty).pack(side="left", padx=2)
-
-        self.file_info_var = tk.StringVar(value="Ready")
-        tk.Label(ab, textvariable=self.file_info_var, bg="#070712", fg=SUBTEXT, font=("Consolas",8)).pack(side="right", padx=10)
-
-    # ─────────────────────────────────────────
-    #  TAB 2 — WHATSAPP
-    # ─────────────────────────────────────────
-    def _tab_whatsapp(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="💬 WhatsApp")
-        tk.Label(frame, text="WhatsApp & Business Transfer", bg=BG, fg=GREEN, font=FONT_BIG).pack(pady=10)
-
-        cards = tk.Frame(frame, bg=BG)
-        cards.pack(fill="x", padx=15)
-
-        for title, key, fg_col in [("💬 WhatsApp","wa",SUCCESS), ("💼 WA Business","wab",WARNING)]:
-            card = tk.LabelFrame(cards, text=f" {title} ", bg=PANEL, fg=fg_col, font=FONT_B, labelanchor="n")
-            card.pack(side="left", fill="both", expand=True, padx=8, pady=8, ipady=8)
-            setattr(self, f"{key}_status", tk.StringVar(value="❓ Not checked"))
-            tk.Label(card, textvariable=getattr(self, f"{key}_status"), bg=PANEL, fg=TEXT, font=FONT).pack(pady=5)
-            setattr(self, f"{key}_size", tk.StringVar(value="Size: Unknown"))
-            tk.Label(card, textvariable=getattr(self, f"{key}_size"), bg=PANEL, fg=SUBTEXT, font=FONT).pack()
-            for txt, cmd, sty in [
-                ("🔍 Detect", lambda k=key: self._detect_wa(k), "B.TButton"),
-                ("💾 Backup to PC", lambda k=key: self._backup_wa(k), "G.TButton"),
-                ("📲 Restore to Phone", lambda k=key: self._restore_wa(k), "B.TButton"),
-                ("📁 Browse Folder", lambda k=key: self._browse_wa(k), "TButton"),
-                ("🗑 Clear WA Cache", lambda k=key: self._clear_wa_cache(k), "R.TButton"),
-            ]:
-                self._btn(card, txt, cmd, sty).pack(pady=2, fill="x", padx=15)
-
-        # Backup location
-        bl = tk.Frame(frame, bg=BG3, pady=8)
-        bl.pack(fill="x", padx=15, pady=5)
-        tk.Label(bl, text="📁 Backup Folder:", bg=BG3, fg=GREEN, font=FONT_B).pack(side="left", padx=8)
-        self.wa_backup_var = tk.StringVar(value=self.backup_dir)
-        tk.Label(bl, textvariable=self.wa_backup_var, bg=BG3, fg=TEXT, font=FONT).pack(side="left", padx=5)
-        self._btn(bl, "Change", self._change_backup_loc).pack(side="left", padx=8)
-        self._btn(bl, "📂 Open", self._open_backup_folder, "G.TButton").pack(side="left")
-
-        # Log
-        tk.Label(frame, text="Transfer Log:", bg=BG, fg=GREEN, font=FONT_B).pack(anchor="w", padx=20, pady=(8,2))
-        lf, self.wa_log = self._log_widget(frame)
-        lf.pack(fill="both", expand=True, padx=15, pady=(0,8))
-
-    # ─────────────────────────────────────────
-    #  TAB 3 — APP MANAGER
-    # ─────────────────────────────────────────
-    def _tab_apps(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="📦 Apps")
-
-        top = tk.Frame(frame, bg=BG3, pady=6)
-        top.pack(fill="x", padx=4)
-        tk.Label(top, text="📦 App Manager", bg=BG3, fg=GREEN, font=FONT_B).pack(side="left", padx=8)
-        self._btn(top, "🔄 Load All", self._load_apps, "B.TButton").pack(side="left", padx=4)
-        self._btn(top, "👤 User Only", lambda: self._load_apps(user_only=True), "G.TButton").pack(side="left", padx=2)
-        self._btn(top, "⚙ System Only", lambda: self._load_apps(system=True)).pack(side="left", padx=2)
-        self._btn(top, "🚫 Disabled", lambda: self._load_apps(disabled=True)).pack(side="left", padx=2)
-        tk.Label(top, text="🔍", bg=BG3, fg=SUBTEXT, font=FONT).pack(side="left", padx=(15,2))
-        self.app_filter_var = tk.StringVar()
-        fe, _ = self._entry(top, self.app_filter_var, width=25)
-        fe.pack(side="left", ipady=3)
-        fe.bind("<KeyRelease>", lambda e: self._filter_apps())
-
-        tf, self.app_tree = self._make_tree(frame,
-            ("Package","Type","Version","Size","Install Date"),
-            (290, 80, 100, 80, 140))
-        tf.pack(fill="both", expand=True, padx=4, pady=4)
-        self.app_tree.bind("<Button-3>", self._app_ctx)
-
-        ab = tk.Frame(frame, bg="#070712", pady=5)
-        ab.pack(fill="x", padx=4)
-        for txt, cmd, sty in [
-            ("⬇ Extract APK", self._extract_apk, "G.TButton"),
-            ("⬆ Install APK", self._install_apk, "B.TButton"),
-            ("🗑 Uninstall", self._uninstall_app, "R.TButton"),
-            ("🚀 Launch", self._launch_app, "TButton"),
-            ("🛑 Force Stop", self._force_stop, "R.TButton"),
-            ("🧹 Clear Data", self._clear_data, "Y.TButton"),
-            ("🔒 Disable", self._disable_app, "O.TButton"),
-            ("🔓 Enable", self._enable_app, "G.TButton"),
-            ("📋 App Info", self._show_app_info, "TButton"),
-            ("🔄 Kill All BG", self._kill_background, "R.TButton"),
-        ]:
-            self._btn(ab, txt, cmd, sty).pack(side="left", padx=2)
-        self.app_count_var = tk.StringVar(value="0 apps")
-        tk.Label(ab, textvariable=self.app_count_var, bg="#070712", fg=SUBTEXT, font=("Consolas",8)).pack(side="right", padx=10)
 
     # ─────────────────────────────────────────
     #  TAB 9 — LOGCAT
@@ -4984,281 +4846,6 @@ class MegaADB(
             "Ye safest method hai for full clone.")
 
     # ╔══════════════════════════════════════════════════════════════╗
-    # ║  V6: TAB — APK / APP ANALYZER                               ║
-    # ╚══════════════════════════════════════════════════════════════╝
-    def _tab_app_analyzer(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="🔬 APK Analyzer")
-
-        tk.Label(frame, text="🔬 App & APK Analyzer",
-                 bg=BG, fg=GREEN, font=FONT_BIG).pack(pady=(8,4))
-
-        # APK file selector
-        file_frame = tk.Frame(frame, bg=PANEL, padx=12, pady=8)
-        file_frame.pack(fill="x", padx=8, pady=4)
-        row1 = tk.Frame(file_frame, bg=PANEL); row1.pack(fill="x", pady=2)
-        tk.Label(row1, text="APK File:", bg=PANEL, fg=TEXT,
-                 font=FONT_B, width=12, anchor="w").pack(side="left")
-        self.apk_path_var = tk.StringVar(value="No file selected")
-        tk.Label(row1, textvariable=self.apk_path_var,
-                 bg=PANEL, fg=SUBTEXT, font=("Consolas", 8),
-                 width=50, anchor="w").pack(side="left", padx=4)
-        self._btn(row1, "📂 Browse APK",
-                  lambda: self.apk_path_var.set(
-                      filedialog.askopenfilename(
-                          filetypes=[("APK", "*.apk"), ("All", "*.*")]
-                      ) or self.apk_path_var.get()),
-                  "B.TButton").pack(side="left", padx=4)
-        row2 = tk.Frame(file_frame, bg=PANEL); row2.pack(fill="x", pady=2)
-        tk.Label(row2, text="Or Package:", bg=PANEL, fg=TEXT,
-                 font=FONT_B, width=12, anchor="w").pack(side="left")
-        self.apk_pkg_var = tk.StringVar()
-        tk.Entry(row2, textvariable=self.apk_pkg_var,
-                 bg=BG2, fg=TEXT, font=FONT, width=30,
-                 relief="flat", insertbackground=GREEN).pack(side="left", padx=4)
-        tk.Label(row2, text="(e.g. com.whatsapp)",
-                 bg=PANEL, fg=SUBTEXT, font=FONT).pack(side="left")
-
-        btn_row = tk.Frame(frame, bg=BG3, pady=6); btn_row.pack(fill="x", padx=8)
-        actions = [
-            ("📋 Basic Info",       self._apk_basic_info,    "B.TButton"),
-            ("🔐 Permissions",      self._apk_permissions,   "G.TButton"),
-            ("📊 Storage Usage",    self._apk_storage,       "O.TButton"),
-            ("🔋 Battery Usage",    self._apk_battery,       "Y.TButton"),
-            ("🌐 Data Usage",       self._apk_data_usage,    "TButton"),
-            ("🧠 AI Review",        self._apk_ai_review,     "P.TButton"),
-            ("💾 Extract APK",      self._apk_extract,       "TButton"),
-        ]
-        for txt, cmd, sty in actions:
-            self._btn(btn_row, txt, cmd, sty).pack(side="left", padx=3)
-
-        lf, self.apk_log = self._log_widget(frame)
-        lf.pack(fill="both", expand=True, padx=8, pady=6)
-
-    def _apk_get_target(self):
-        """Get package name from input fields."""
-        if self.apk_pkg_var.get().strip():
-            return self.apk_pkg_var.get().strip(), "package"
-        if self.apk_path_var.get() not in ("No file selected", ""):
-            return self.apk_path_var.get().strip(), "file"
-        messagebox.showwarning("⚠️", "APK file browse karo ya package name enter karo")
-        return None, None
-
-    def _apk_basic_info(self):
-        target, ttype = self._apk_get_target()
-        if not target: return
-        def _do():
-            self._start_prog()
-            self._log(self.apk_log, f"\n📋 BASIC INFO: {os.path.basename(target)}\n" + "="*40 + "\n", GREEN)
-            if ttype == "package":
-                pkg = target
-            else:
-                # Pull package info for installed APK
-                out, _, _ = self._adb(["shell",
-                    f"pm list packages -f 2>/dev/null | grep '{os.path.basename(target).replace('.apk','')}' | head -5"],
-                    timeout=15)
-                pkg = out.split("=")[-1].strip() if "=" in out else ""
-
-            if pkg:
-                queries = [
-                    ("Package",       f"shell pm dump {pkg} 2>/dev/null | grep 'packageName' | head -1"),
-                    ("Version",       f"shell pm dump {pkg} 2>/dev/null | grep 'versionName' | head -1"),
-                    ("Version Code",  f"shell pm dump {pkg} 2>/dev/null | grep 'versionCode' | head -1"),
-                    ("Install Date",  f"shell pm dump {pkg} 2>/dev/null | grep 'firstInstallTime' | head -1"),
-                    ("Last Updated",  f"shell pm dump {pkg} 2>/dev/null | grep 'lastUpdateTime' | head -1"),
-                    ("Data Dir",      f"shell pm dump {pkg} 2>/dev/null | grep 'dataDir' | head -1"),
-                    ("APK Path",      f"shell pm path {pkg}"),
-                    ("Is System",     f"shell pm list packages -s 2>/dev/null | grep '{pkg}'"),
-                    ("Min SDK",       f"shell pm dump {pkg} 2>/dev/null | grep 'minSdk' | head -1"),
-                    ("Target SDK",    f"shell pm dump {pkg} 2>/dev/null | grep 'targetSdk' | head -1"),
-                ]
-                for label, cmd in queries:
-                    out, _, _ = self._adb(cmd.split(" ", 1), timeout=10)
-                    val = out.strip()
-                    if val:
-                        self._log(self.apk_log, f"  {label:<18}: {val[:60]}\n")
-            elif ttype == "file" and os.path.exists(target):
-                # Analyze APK file directly using zipfile (APK is a zip)
-                try:
-                    import zipfile
-                    with zipfile.ZipFile(target) as z:
-                        files = z.namelist()
-                        self._log(self.apk_log, f"  APK File    : {target}\n")
-                        self._log(self.apk_log, f"  Size        : {round(os.path.getsize(target)/1024/1024, 2)} MB\n")
-                        self._log(self.apk_log, f"  Files       : {len(files)}\n")
-                        self._log(self.apk_log, f"  Has native  : {'lib/' in str(files)}\n")
-                        self._log(self.apk_log, f"  Has assets  : {'assets/' in str(files)}\n")
-                        arches = [f for f in files if f.startswith("lib/")]
-                        if arches:
-                            arch_dirs = set(f.split("/")[1] for f in arches if "/" in f)
-                            self._log(self.apk_log, f"  Arch(es)    : {', '.join(arch_dirs)}\n")
-                except Exception as e:
-                    self._log(self.apk_log, f"  ❌ Could not read APK: {e}\n", RED)
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _apk_permissions(self):
-        target, ttype = self._apk_get_target()
-        if not target: return
-        pkg = target if ttype == "package" else os.path.basename(target).replace(".apk","")
-        def _do():
-            self._start_prog()
-            self._log(self.apk_log, f"\n🔐 PERMISSIONS: {pkg}\n" + "="*40 + "\n", GREEN)
-            out, _, _ = self._adb(["shell",
-                f"pm dump {pkg} 2>/dev/null | grep -A1 'permission'"], timeout=15)
-            dangerous = ["READ_SMS","RECEIVE_SMS","RECORD_AUDIO","CAMERA",
-                        "ACCESS_FINE_LOCATION","READ_CONTACTS","READ_CALL_LOG",
-                        "BIND_ACCESSIBILITY_SERVICE","DEVICE_ADMIN","READ_PHONE_STATE"]
-            normal = flagged = 0
-            for line in out.splitlines():
-                line = line.strip()
-                if "android.permission." in line:
-                    perm = line.split("android.permission.")[-1].split(":")[0].strip()
-                    is_danger = perm in dangerous
-                    icon = "🔴" if is_danger else "🟢"
-                    self._log(self.apk_log, f"  {icon} {perm}\n",
-                              RED if is_danger else SUCCESS)
-                    if is_danger: flagged += 1
-                    else: normal += 1
-            self._log(self.apk_log,
-                f"\n  🟢 Normal: {normal}  🔴 Dangerous: {flagged}\n",
-                RED if flagged > 3 else SUCCESS)
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _apk_storage(self):
-        target, ttype = self._apk_get_target()
-        if not target: return
-        pkg = target if ttype == "package" else os.path.basename(target).replace(".apk","")
-        def _do():
-            self._start_prog()
-            self._log(self.apk_log, f"\n📊 STORAGE: {pkg}\n" + "="*40 + "\n", GREEN)
-            out, _, _ = self._adb(["shell", f"dumpsys diskstats 2>/dev/null | grep -A5 '{pkg}'"], timeout=10)
-            if out.strip():
-                self._log(self.apk_log, out + "\n")
-            else:
-                # Try du command
-                for path in [f"/data/data/{pkg}", f"/data/user/0/{pkg}"]:
-                    out2, _, rc = self._adb(["shell", f"du -sh {path} 2>/dev/null"], timeout=10)
-                    if rc == 0 and out2.strip():
-                        self._log(self.apk_log, f"  Data dir  : {out2.strip()}\n")
-                # APK size
-                out3, _, _ = self._adb(["shell", f"pm path {pkg}"], timeout=8)
-                if out3.strip():
-                    apk = out3.strip().replace("package:", "")
-                    out4, _, _ = self._adb(["shell", f"ls -lh {apk} 2>/dev/null"], timeout=8)
-                    if out4.strip():
-                        self._log(self.apk_log, f"  APK size  : {out4.strip()}\n")
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _apk_battery(self):
-        target, ttype = self._apk_get_target()
-        if not target: return
-        pkg = target if ttype == "package" else os.path.basename(target).replace(".apk","")
-        def _do():
-            self._start_prog()
-            self._log(self.apk_log, f"\n🔋 BATTERY USAGE: {pkg}\n" + "="*40 + "\n", GREEN)
-            out, _, _ = self._adb(["shell",
-                f"dumpsys batterystats 2>/dev/null | grep '{pkg}' | head -20"], timeout=15)
-            if out.strip():
-                self._log(self.apk_log, out[:2000] + "\n")
-            else:
-                out2, _, _ = self._adb(["shell",
-                    f"dumpsys battery 2>/dev/null | grep -i '{pkg}' | head -10"], timeout=10)
-                self._log(self.apk_log,
-                    out2.strip() or f"  Battery stats not available for {pkg}\n")
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _apk_data_usage(self):
-        target, ttype = self._apk_get_target()
-        if not target: return
-        pkg = target if ttype == "package" else os.path.basename(target).replace(".apk","")
-        def _do():
-            self._start_prog()
-            self._log(self.apk_log, f"\n🌐 DATA USAGE: {pkg}\n" + "="*40 + "\n", GREEN)
-            # Get UID first
-            out, _, _ = self._adb(["shell", f"pm dump {pkg} 2>/dev/null | grep 'userId' | head -1"], timeout=10)
-            uid_line = out.strip()
-            uid = None
-            import re
-            m = re.search(r'userId=(\d+)', uid_line)
-            if m: uid = m.group(1)
-            if uid:
-                out2, _, _ = self._adb(["shell",
-                    f"cat /proc/net/xt_qtaguid/stats 2>/dev/null | grep ' {uid} '"], timeout=10)
-                if out2.strip():
-                    total_rx = total_tx = 0
-                    for line in out2.splitlines():
-                        parts = line.split()
-                        if len(parts) >= 8:
-                            try:
-                                total_rx += int(parts[5])
-                                total_tx += int(parts[7])
-                            except (ValueError, IndexError):
-                                pass
-                    self._log(self.apk_log,
-                        f"  📥 Received: {round(total_rx/1024/1024, 2)} MB\n"
-                        f"  📤 Sent    : {round(total_tx/1024/1024, 2)} MB\n"
-                        f"  📊 Total   : {round((total_rx+total_tx)/1024/1024, 2)} MB\n", SUCCESS)
-                else:
-                    self._log(self.apk_log, f"  UID: {uid}\n  Data stats not accessible\n")
-            else:
-                self._log(self.apk_log, "  ❌ Could not get UID\n", RED)
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _apk_ai_review(self):
-        if not self.ai_api_key:
-            messagebox.showwarning("🔑", "AI API key set karo!"); return
-        target, ttype = self._apk_get_target()
-        if not target: return
-        pkg = target if ttype == "package" else os.path.basename(target).replace(".apk","")
-        def _do():
-            self._start_prog()
-            self._log(self.apk_log, f"\n🧠 AI REVIEW: {pkg}\n" + "="*40 + "\n", GREEN)
-            out, _, _ = self._adb(["shell",
-                f"pm dump {pkg} 2>/dev/null | grep -E 'version|permission|activity|service' | head -30"],
-                timeout=15)
-            prompt = (f"Review this Android app: {pkg}\n\nDump info:\n{out[:800]}\n\n"
-                     f"Analyze for: 1) Security risks 2) Privacy concerns "
-                     f"3) Battery/data impact 4) Overall rating /10\nBe concise.")
-            def _done(text):
-                self._log(self.apk_log, f"{text}\n", GREEN); self._stop_prog()
-            self._ai_call([{"role":"user","content":prompt}],
-                system_prompt="You are an Android security expert. Review apps concisely.",
-                on_done=_done, on_error=lambda e:(self._log(self.apk_log,f"❌ {e}\n",RED),self._stop_prog()))
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _apk_extract(self):
-        target, ttype = self._apk_get_target()
-        if not target: return
-        if ttype != "package":
-            messagebox.showinfo("ℹ️", "Installed app ka package name enter karo")
-            return
-        dest = filedialog.asksaveasfilename(
-            defaultextension=".apk",
-            filetypes=[("APK", "*.apk")],
-            initialfile=f"{target}.apk")
-        if not dest: return
-        def _do():
-            self._start_prog()
-            self._log(self.apk_log, f"💾 Extracting APK: {target}\n", GREEN)
-            out, _, _ = self._adb(["shell", f"pm path {target}"], timeout=10)
-            apk_path = out.strip().replace("package:", "")
-            if apk_path:
-                _, err, rc = self._adb(["pull", apk_path, dest], timeout=120)
-                if rc == 0:
-                    self._log(self.apk_log, f"✅ Saved: {dest}\n", SUCCESS)
-                else:
-                    self._log(self.apk_log, f"❌ Failed: {err}\n", RED)
-            else:
-                self._log(self.apk_log, "❌ APK path not found\n", RED)
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
-
-    # ╔══════════════════════════════════════════════════════════════╗
     # ║  V6: TAB — ADB MACRO RECORDER                               ║
     # ╚══════════════════════════════════════════════════════════════╝
     def _tab_macro_recorder(self):
@@ -5692,118 +5279,6 @@ class MegaADB(
         return f"Unknown extended tool: {tool_name}"
 
 
-
-
-    # ═══════════════════════════════════════════════════
-    #  NEW FEATURE: BULK APK INSTALLER
-    # ═══════════════════════════════════════════════════
-    def _tab_bulk_apk(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="📦 Bulk Install")
-        tk.Label(frame, text="📦 Bulk APK Installer", bg=BG, fg=ORANGE, font=FONT_BIG).pack(pady=(8,4))
-
-        top = tk.Frame(frame, bg=BG3, padx=10, pady=6)
-        top.pack(fill="x", padx=8, pady=4)
-        for txt, cmd, sty in [
-            ("➕ Add APKs", self._bulk_add_apks, "G.TButton"),
-            ("🗑 Remove Selected", self._bulk_remove, "R.TButton"),
-            ("🗑 Clear All", self._bulk_clear, "TButton"),
-            ("🚀 Install All", self._bulk_install_all, "G.TButton"),
-        ]:
-            self._btn(top, txt, cmd, sty).pack(side="left", padx=3)
-
-        self.bulk_reinstall_var = tk.BooleanVar(value=True)
-        tk.Checkbutton(top, text="Reinstall (-r)", variable=self.bulk_reinstall_var,
-                       bg=BG3, fg=TEXT, font=FONT, selectcolor=BG2,
-                       activebackground=BG3).pack(side="left", padx=8)
-        self.bulk_downgrade_var = tk.BooleanVar(value=False)
-        tk.Checkbutton(top, text="Allow downgrade (-d)", variable=self.bulk_downgrade_var,
-                       bg=BG3, fg=TEXT, font=FONT, selectcolor=BG2,
-                       activebackground=BG3).pack(side="left", padx=4)
-
-        cols = ("APK File", "Size", "Status")
-        tf, self.bulk_tree = self._make_tree(frame, cols, [380, 80, 100], height=14)
-        tf.pack(fill="both", expand=True, padx=8, pady=4)
-        self.bulk_apk_list = []
-
-        prog_f = tk.Frame(frame, bg=BG)
-        prog_f.pack(fill="x", padx=8, pady=2)
-        self.bulk_prog_var = tk.StringVar(value="Ready")
-        tk.Label(prog_f, textvariable=self.bulk_prog_var, bg=BG, fg=GREEN, font=FONT_B).pack(side="left")
-
-        lf, self.bulk_log = self._log_widget(frame)
-        lf.pack(fill="x", padx=8, pady=4)
-
-    def _bulk_add_apks(self):
-        from tkinter import filedialog
-        files = filedialog.askopenfilenames(
-            title="Select APK files",
-            filetypes=[("APK files", "*.apk"), ("All files", "*.*")],
-            parent=self.root)
-        for f in files:
-            if f not in self.bulk_apk_list:
-                self.bulk_apk_list.append(f)
-        self._bulk_refresh_tree()
-
-    def _bulk_refresh_tree(self):
-        self.bulk_tree.delete(*self.bulk_tree.get_children())
-        for apk in self.bulk_apk_list:
-            try:
-                size = f"{os.path.getsize(apk)/1_048_576:.1f} MB"
-            except Exception:
-                size = "?"
-            self.bulk_tree.insert("", "end", values=(os.path.basename(apk), size, "⏳ Pending"))
-
-    def _bulk_remove(self):
-        sel = self.bulk_tree.selection()
-        for s in sel:
-            idx = self.bulk_tree.index(s)
-            if 0 <= idx < len(self.bulk_apk_list):
-                self.bulk_apk_list.pop(idx)
-        self._bulk_refresh_tree()
-
-    def _bulk_clear(self):
-        self.bulk_apk_list.clear()
-        self._bulk_refresh_tree()
-
-    def _bulk_install_all(self):
-        if not self.bulk_apk_list:
-            messagebox.showwarning("⚠️", "Pehle APK files add karo!", parent=self.root)
-            return
-        dev = self._dev()
-        if not dev:
-            return
-        def _do():
-            self._start_prog()
-            total = len(self.bulk_apk_list)
-            ok = 0
-            fail = 0
-            cmd_flags = []
-            if self.bulk_reinstall_var.get(): cmd_flags.append("-r")
-            if self.bulk_downgrade_var.get(): cmd_flags.append("-d")
-            items = list(self.bulk_tree.get_children())
-            for i, apk in enumerate(self.bulk_apk_list):
-                name = os.path.basename(apk)
-                self.bulk_prog_var.set(f"Installing {i+1}/{total}: {name}")
-                self._log(self.bulk_log, f"📦 [{i+1}/{total}] {name}...\n", YELLOW)
-                r = subprocess.run(
-                    [ADB_PATH, "-s", dev, "install"] + cmd_flags + [apk],
-                    capture_output=True, text=True, timeout=120,
-                        creationflags=_NO_WINDOW)
-                success = r.returncode == 0 and "Success" in r.stdout
-                status = "✅ OK" if success else "❌ FAIL"
-                if success: ok += 1
-                else: fail += 1
-                msg = f"  → {status}: {r.stdout.strip() or r.stderr.strip()[:60]}\n"
-                self._log(self.bulk_log, msg, SUCCESS if success else RED)
-                if i < len(items):
-                    item = items[i]
-                    self.root.after(0, lambda it=item, st=status: self.bulk_tree.set(it, "Status", st))
-            summary = f"\n✅ Done! {ok} installed, {fail} failed out of {total}\n"
-            self._log(self.bulk_log, summary, SUCCESS)
-            self.bulk_prog_var.set(f"Done: {ok}/{total} installed")
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
 
 
     # ═══════════════════════════════════════════════════════════
