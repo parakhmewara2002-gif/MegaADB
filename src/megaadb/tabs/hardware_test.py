@@ -272,6 +272,9 @@ class HardwareTestTabMixin(TabMixinBase):
     def _ht_mic_test(self):
         if not self._dev():
             messagebox.showwarning("📱","No device."); return
+        dest = filedialog.asksaveasfilename(defaultextension=".amr", initialfile="mic_test.amr")
+        if not dest:
+            return
         def _do():
             self._start_prog()
             remote = "/sdcard/_mic_test.amr"
@@ -279,10 +282,8 @@ class HardwareTestTabMixin(TabMixinBase):
             out, err, _ = self._adb(["shell","timeout","5","tinycap",remote,"-r","16000","-c","1","-b","16"], timeout=12)
             self._log(self.ht_log, (out+err)+"\n")
             self._log(self.ht_log, "If tinycap missing, install 'TinyAlsa' or use 'screenrecord' with audio.\n", SUBTEXT)
-            dest = filedialog.asksaveasfilename(defaultextension=".amr", initialfile="mic_test.amr")
-            if dest:
-                self._adb(["pull", remote, dest], timeout=30)
-                self._log(self.ht_log, f"💾 Saved: {dest}\n", GREEN)
+            self._adb(["pull", remote, dest], timeout=30)
+            self._log(self.ht_log, f"💾 Saved: {dest}\n", GREEN)
             self._stop_prog()
         threading.Thread(target=_do, daemon=True).start()
 

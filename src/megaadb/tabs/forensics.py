@@ -134,10 +134,12 @@ class ForensicsTabMixin(TabMixinBase):
             if out and "Row:" in out:
                 out = self._fx_format_dates(out)
                 self._log(self.fx_log, out + "\n")
-                dest = filedialog.asksaveasfilename(defaultextension=".txt", initialfile="call_log.txt")
-                if dest:
-                    with open(dest,"w",encoding="utf-8") as f: f.write(out)
-                    self._log(self.fx_log, f"💾 Saved: {dest}\n", GREEN)
+                def _save():
+                    dest = filedialog.asksaveasfilename(defaultextension=".txt", initialfile="call_log.txt")
+                    if dest:
+                        with open(dest, "w", encoding="utf-8") as f: f.write(out)
+                        self._log(self.fx_log, f"💾 Saved: {dest}\n", GREEN)
+                self.root.after(0, _save)
             else:
                 self._log(self.fx_log,
                     "⚠ Call log empty or permission denied.\n"
@@ -163,11 +165,13 @@ class ForensicsTabMixin(TabMixinBase):
                 sent = "⚠ SMS sent empty/restricted"
             combined = "━━━ INBOX ━━━\n" + inbox + "\n━━━ SENT ━━━\n" + sent
             self._log(self.fx_log, combined[:5000] + ("\n[truncated]\n" if len(combined)>5000 else "\n"))
-            dest = filedialog.asksaveasfilename(defaultextension=".txt", initialfile="sms_dump.txt")
-            if dest:
-                with open(dest,"w",encoding="utf-8") as f: f.write(combined)
-                self._log(self.fx_log, f"💾 Saved: {dest}\n", GREEN)
+            def _save():
+                dest = filedialog.asksaveasfilename(defaultextension=".txt", initialfile="sms_dump.txt")
+                if dest:
+                    with open(dest, "w", encoding="utf-8") as f: f.write(combined)
+                    self._log(self.fx_log, f"💾 Saved: {dest}\n", GREEN)
             self._stop_prog()
+            self.root.after(0, _save)
         threading.Thread(target=_do, daemon=True).start()
 
     def _fx_contacts(self):
@@ -181,10 +185,12 @@ class ForensicsTabMixin(TabMixinBase):
                 out = self._fx_query("content://com.android.contacts/raw_contacts", "display_name")
             if out and "Row:" in out:
                 self._log(self.fx_log, out + "\n")
-                dest = filedialog.asksaveasfilename(defaultextension=".txt", initialfile="contacts.txt")
-                if dest:
-                    with open(dest,"w",encoding="utf-8") as f: f.write(out)
-                    self._log(self.fx_log, f"💾 Saved: {dest}\n", GREEN)
+                def _save():
+                    dest = filedialog.asksaveasfilename(defaultextension=".txt", initialfile="contacts.txt")
+                    if dest:
+                        with open(dest, "w", encoding="utf-8") as f: f.write(out)
+                        self._log(self.fx_log, f"💾 Saved: {dest}\n", GREEN)
+                self.root.after(0, _save)
             else:
                 self._log(self.fx_log,
                     "⚠ Contacts empty or permission denied.\n"
@@ -205,16 +211,19 @@ class ForensicsTabMixin(TabMixinBase):
             for p in paths:
                 local = "/sdcard/_browser_hist.db"
                 self._adb(["shell","su","-c", f"cp {p} {local} && chmod 666 {local}"], timeout=15)
-                dest = filedialog.asksaveasfilename(
-                    title=f"Save {os.path.basename(p)}",
-                    defaultextension=".db",
-                    initialfile=os.path.basename(p)+".db")
-                if dest:
-                    self._adb(["pull", local, dest], timeout=30)
-                    self._adb(["shell","rm", local], timeout=5)
-                    self._log(self.fx_log, f"💾 Pulled: {dest}\n", GREEN)
-                    self._log(self.fx_log, "  Open with DB Browser for SQLite to read URLs.\n", SUBTEXT)
-                    break
+                _p = p  # capture loop variable
+                def _save(local=local, _p=_p):
+                    dest = filedialog.asksaveasfilename(
+                        title=f"Save {os.path.basename(_p)}",
+                        defaultextension=".db",
+                        initialfile=os.path.basename(_p)+".db")
+                    if dest:
+                        self._adb(["pull", local, dest], timeout=30)
+                        self._adb(["shell","rm", local], timeout=5)
+                        self._log(self.fx_log, f"💾 Pulled: {dest}\n", GREEN)
+                        self._log(self.fx_log, "  Open with DB Browser for SQLite to read URLs.\n", SUBTEXT)
+                self.root.after(0, _save)
+                break
             self._stop_prog()
         threading.Thread(target=_do, daemon=True).start()
 
@@ -242,12 +251,14 @@ class ForensicsTabMixin(TabMixinBase):
                 self._stop_prog()
                 return
             self._log(self.fx_log, "🔔 Notifications (recent):\n" + out[:6000] + "\n", BLUE)
-            dest = filedialog.asksaveasfilename(defaultextension=".txt",
-                                                 initialfile="notifications.txt")
-            if dest and out:
-                with open(dest,"w",encoding="utf-8") as f: f.write(out)
-                self._log(self.fx_log, f"💾 Saved: {dest}\n", GREEN)
+            def _save():
+                dest = filedialog.asksaveasfilename(defaultextension=".txt",
+                                                     initialfile="notifications.txt")
+                if dest and out:
+                    with open(dest, "w", encoding="utf-8") as f: f.write(out)
+                    self._log(self.fx_log, f"💾 Saved: {dest}\n", GREEN)
             self._stop_prog()
+            self.root.after(0, _save)
         threading.Thread(target=_do, daemon=True).start()
 
     def _fx_wifi_pwd(self):
@@ -407,10 +418,12 @@ Tip: Use 'qphotorec' for GUI version.
                                       "tcpdump -i any -c 100 -w /sdcard/capture.pcap"],
                                       timeout=60)
             self._log(self.fx_log, (out+err)+"\n")
-            dest = filedialog.asksaveasfilename(defaultextension=".pcap",
-                                                 initialfile="capture.pcap")
-            if dest:
-                self._adb(["pull", "/sdcard/capture.pcap", dest], timeout=30)
-                self._log(self.fx_log, f"💾 Saved: {dest}\n  Open in Wireshark.\n", GREEN)
+            def _save():
+                dest = filedialog.asksaveasfilename(defaultextension=".pcap",
+                                                     initialfile="capture.pcap")
+                if dest:
+                    self._adb(["pull", "/sdcard/capture.pcap", dest], timeout=30)
+                    self._log(self.fx_log, f"💾 Saved: {dest}\n  Open in Wireshark.\n", GREEN)
             self._stop_prog()
+            self.root.after(0, _save)
         threading.Thread(target=_do, daemon=True).start()

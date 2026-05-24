@@ -61,9 +61,9 @@ class MiniToolsTabMixin(TabMixinBase):
         self._btn(torch_row, "🔦 Torch ON", lambda: self._mn_torch(True), "Y.TButton").pack(side="left", padx=8, ipadx=10, ipady=4)
         self._btn(torch_row, "⬛ Torch OFF", lambda: self._mn_torch(False), "R.TButton").pack(side="left", padx=8, ipadx=10, ipady=4)
         strobe_row = tk.Frame(tr, bg=BG, pady=4); strobe_row.pack()
-        tk.Label(strobe_row, text="Strobe speed (ms per blink):", bg=BG, fg=SUBTEXT, font=FONT_SM).pack(side="left", padx=4)
-        self.mn_strobe_ms = tk.IntVar(value=200)
-        tk.Spinbox(strobe_row, from_=50, to=2000, increment=50, textvariable=self.mn_strobe_ms,
+        tk.Label(strobe_row, text="Strobe speed (ms per blink, min 300 — ADB latency limit):", bg=BG, fg=SUBTEXT, font=FONT_SM).pack(side="left", padx=4)
+        self.mn_strobe_ms = tk.IntVar(value=300)
+        tk.Spinbox(strobe_row, from_=300, to=2000, increment=50, textvariable=self.mn_strobe_ms,
                    width=6, bg=BG3, fg=TEXT, font=FONT).pack(side="left", padx=4)
         self._mn_strobe_running = False
         sr2 = tk.Frame(tr, bg=BG, pady=4); sr2.pack()
@@ -116,11 +116,9 @@ class MiniToolsTabMixin(TabMixinBase):
         def _do():
             cmd = "on" if on else "off"
             out, _, _ = self._adb(["shell", "cmd", "torch", cmd], timeout=8)
-            if not out or "error" in out.lower():
-                # Fallback: use camera2 API via am start intent (opens torch via app)
-                if on:
-                    self._shell("settings put system torch_enabled 1 2>/dev/null")
-                self._log(self.mn_log, f"🔦 Torch {cmd} (fallback attempted)\n", YELLOW)
+            if not out or "error" in out.lower() or "unknown" in out.lower():
+                self._log(self.mn_log,
+                    f"🔦 Torch {cmd} failed — 'cmd torch' requires Android 8.0+\n", YELLOW)
             else:
                 self._log(self.mn_log, f"🔦 Torch {cmd} ✅\n", GREEN if on else RED)
         threading.Thread(target=_do, daemon=True).start()
@@ -177,17 +175,19 @@ class MiniToolsTabMixin(TabMixinBase):
         pkg = simpledialog.askstring("Pkg", "Package on device:", parent=self.root)
         if not pkg:
             return
-        out, _, _ = self._adb(["shell", "pm", "path", pkg], timeout=15)
-        for line in out.splitlines():
-            if line.startswith("package:"):
-                remote = line.replace("package:", "").strip()
-                import sys
-                base = os.path.dirname(os.path.abspath(getattr(sys.modules.get("__main__"), "__file__", ""))) \
-                    or os.getcwd()
-                local = os.path.join(base, f"_{pkg}.apk")
-                self._adb(["pull", remote, local], timeout=120)
-                dest = filedialog.askdirectory(title="Save assets to")
-                if dest:
+        dest = filedialog.askdirectory(title="Save assets to")
+        if not dest:
+            return
+        def _do():
+            out, _, _ = self._adb(["shell", "pm", "path", pkg], timeout=15)
+            for line in out.splitlines():
+                if line.startswith("package:"):
+                    remote = line.replace("package:", "").strip()
+                    import sys
+                    base = os.path.dirname(os.path.abspath(getattr(sys.modules.get("__main__"), "__file__", ""))) \
+                        or os.getcwd()
+                    local = os.path.join(base, f"_{pkg}.apk")
+                    self._adb(["pull", remote, local], timeout=120)
                     try:
                         with zipfile.ZipFile(local) as z:
                             count = 0
@@ -198,16 +198,23 @@ class MiniToolsTabMixin(TabMixinBase):
                             self._log(self.mn_log, f"🖼 {count} images extracted\n", GREEN)
                     except Exception as e:
                         self._log(self.mn_log, f"❌ {e}\n", RED)
-                try:
-                    os.remove(local)
-                except Exception:
-                    pass
-                return
+                    try:
+                        os.remove(local)
+                    except Exception:
+                        pass
+                    return
+        import threading
+        threading.Thread(target=_do, daemon=True).start()
 
     def _mn_captive_redetect(self):
-        self._adb(["shell", "svc", "wifi", "disable"], timeout=8); time.sleep(1)
-        self._adb(["shell", "svc", "wifi", "enable"], timeout=8)
-        self._log(self.mn_log, "🌐 WiFi cycle\n", GREEN)
+        def _do():
+            import time
+            self._adb(["shell", "svc", "wifi", "disable"], timeout=8)
+            time.sleep(1)
+            self._adb(["shell", "svc", "wifi", "enable"], timeout=8)
+            self._log(self.mn_log, "🌐 WiFi cycle done\n", GREEN)
+        import threading
+        threading.Thread(target=_do, daemon=True).start()
 
     def _mn_captive_dns(self):
         self._adb(["shell", "settings", "put", "global", "private_dns_mode", "hostname"], timeout=8)

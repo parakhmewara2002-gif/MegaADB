@@ -728,7 +728,7 @@ class FilesUltraTabMixin(TabMixinBase):
                 tk.Button(d, text="📋 Copy URL", command=lambda: (self.root.clipboard_clear(), self.root.clipboard_append(url)),
                           bg="#0d0d20", fg=BLUE, font=FONT_B, relief="flat").pack(pady=4)
             except Exception as e:
-                messagebox.showerror("❌", str(e))
+                self.root.after(0, lambda err=e: messagebox.showerror("❌", str(err)))
         threading.Thread(target=_do, daemon=True).start()
 
     # ─── AI rename ───

@@ -571,7 +571,15 @@ class UniversalFlasherTabMixin(TabMixinBase):
                     self._uf_run_op(op, desc)
                 except Exception as e:
                     self._log(self.uf_log, f"❌ Step failed: {e}\n", RED)
-                    if not messagebox.askyesno("⚠","Step failed. Continue with next steps?"):
+                    import threading as _threading
+                    _event = _threading.Event()
+                    _resp = [False]
+                    def _ask_main():
+                        _resp[0] = messagebox.askyesno("⚠","Step failed. Continue with next steps?")
+                        _event.set()
+                    self.root.after(0, _ask_main)
+                    _event.wait()
+                    if not _resp[0]:
                         break
             self._log(self.uf_log, "\n━━━━━━━━━━━ COMPLETE ━━━━━━━━━━━\n", GREEN)
             self._stop_prog()

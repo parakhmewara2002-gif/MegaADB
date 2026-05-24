@@ -169,7 +169,7 @@ class AppsTabMixin(TabMixinBase):
             if dest:
                 out,_,_ = self._adb(["shell", f"pm path {pkg}"])
                 apk_path = out.strip().replace("package:","")
-                self._adb(["pull", apk_path, dest])
+                self._adb(["pull", apk_path, dest], timeout=120)
                 messagebox.showinfo("✅", f"Backup saved:\n{dest}")
         if messagebox.askyesno("⚠ Confirm Uninstall",f"Uninstall '{pkg}'?\nThis cannot be undone."):
             out,_,_ = self._adb(["uninstall", pkg])
@@ -285,8 +285,8 @@ class AppsTabMixin(TabMixinBase):
                 for ln in path_out.splitlines():
                     if ln.startswith("package:"):
                         apk = ln.replace("package:","").strip()
-                        r,_,_ = self._adb(["pull", apk, os.path.join(dest, f"{p}.apk")], timeout=60)
-                        if "error" not in r.lower():
+                        r, err, rc = self._adb(["pull", apk, os.path.join(dest, f"{p}.apk")], timeout=60)
+                        if rc == 0 and "error" not in (r + err).lower():
                             ok += 1
                         else:
                             fail += 1

@@ -70,15 +70,15 @@ class BatteryTabMixin(TabMixinBase):
         results.append(("dumpsys", out1))
         # Method 2: sysfs path (works on many Qualcomm/MTK devices)
         sysfs_paths = [
-            "/sys/class/power_supply/usb/online",
-            "/sys/class/power_supply/USB/online",
-            "/sys/class/power_supply/usb_chg/online",
+            "/sys/class/power_supply/battery/charging_enabled",
+            "/sys/class/power_supply/battery/input_suspend",
+            "/sys/class/power_supply/battery/batt_slate_mode",
             "/sys/devices/platform/battery/power_supply/battery/input_suspend",
         ]
         for p in sysfs_paths:
             self._shell(f"echo {flag} > {p} 2>/dev/null")
-        # Method 3: Settings put (Android 12+)
-        self._shell(f"settings put global usb_charging_disabled {'0' if enable else '1'} 2>/dev/null")
+        # Method 3: Settings put
+        self._shell(f"settings put system charging_state {'enabled' if enable else 'disabled'} 2>/dev/null")
         label = "enabled ✅" if enable else "disabled ✅"
         messagebox.showinfo("🔌 USB Charging", f"USB charging {label}\n\n(Multiple methods tried — effect depends on device/ROM)")
 

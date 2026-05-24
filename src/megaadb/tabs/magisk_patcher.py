@@ -83,7 +83,15 @@ class MagiskPatcherTabMixin(TabMixinBase):
                           "   2. Install → Select and patch a file → /sdcard/boot.img\n"
                           "   3. Result will be /sdcard/Download/magisk_patched_*.img\n"
                           "   4. Click 'Pull patched' below when done\n", YELLOW)
-                resp = messagebox.askyesno("📱 Wait", "Click YES when patching done on phone.")
+                import threading as _threading
+                _event = _threading.Event()
+                _resp = [False]
+                def _ask_main():
+                    _resp[0] = messagebox.askyesno("📱 Wait", "Click YES when patching done on phone.")
+                    _event.set()
+                self.root.after(0, _ask_main)
+                _event.wait()
+                resp = _resp[0]
                 if resp:
                     out, _, _ = self._adb(["shell", "ls", "/sdcard/Download/magisk_patched_*"], timeout=10)
                     if out.strip():
