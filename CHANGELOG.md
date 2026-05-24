@@ -6,7 +6,7 @@ Versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
-### Phase 2B in progress — tab extraction (8 of 47 done)
+### Phase 2B in progress — tab extraction (14 of 83 done — 17%)
 Extracted as mixin classes under `src/megaadb/tabs/`:
 - ✅ `tabs/tutorial.py` (TutorialTabMixin) — 217 lines
 - ✅ `tabs/display_lab.py` (DisplayLabTabMixin) — 92 lines
@@ -16,10 +16,16 @@ Extracted as mixin classes under `src/megaadb/tabs/`:
 - ✅ `tabs/mini_tools.py` (MiniToolsTabMixin) — 165 lines
 - ✅ `tabs/notif_history.py` (NotifHistoryTabMixin) — 78 lines
 - ✅ `tabs/webhook.py` (WebhookTabMixin) — 164 lines
-- ⏳ 39 more tabs to migrate
+- ✅ `tabs/stalkerware.py` (StalkerwareTabMixin) — 168 lines
+- ✅ `tabs/game_booster.py` (GameBoosterTabMixin) — 135 lines
+- ✅ `tabs/battery_lab.py` (BatteryLabTabMixin) — 143 lines
+- ✅ `tabs/thermal.py` (ThermalTabMixin) — 195 lines
+- ✅ `tabs/split_apk.py` (SplitApkTabMixin) — 242 lines
+- ✅ `tabs/multi_transfer.py` (MultiTransferTabMixin) — 202 lines
+- ⏳ 69 more tabs to migrate
 
-Total: 1140 lines of tab code now lives in `src/megaadb/tabs/`.
-Main file shrunk from 28,164 → 27,326 (-838 lines so far in Phase 2B).
+Total: 2225 lines of tab code now lives in `src/megaadb/tabs/`.
+Main file shrunk from 28,164 → 26,531 (-1633 lines so far in Phase 2B).
 
 ### Planned (rest of Phase 2 + later)
 - Continue tab-by-tab mixin extraction (Phase 2B chunks)

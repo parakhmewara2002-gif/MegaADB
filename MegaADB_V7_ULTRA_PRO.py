@@ -18,7 +18,7 @@ if os.path.isdir(_PKG_PATH) and _PKG_PATH not in sys.path:
 try:
     from megaadb.logging_setup import setup_logging, get_log_dir, log
     from megaadb.deps import auto_install_deps as _auto_install_deps
-    # Phase 2B: tab mixins (8 extracted so far)
+    # Phase 2B: tab mixins (14 extracted so far)
     from megaadb.tabs.tutorial import TutorialTabMixin
     from megaadb.tabs.display_lab import DisplayLabTabMixin
     from megaadb.tabs.phone_servers import PhoneServersTabMixin
@@ -27,6 +27,12 @@ try:
     from megaadb.tabs.mini_tools import MiniToolsTabMixin
     from megaadb.tabs.notif_history import NotifHistoryTabMixin
     from megaadb.tabs.webhook import WebhookTabMixin
+    from megaadb.tabs.stalkerware import StalkerwareTabMixin
+    from megaadb.tabs.game_booster import GameBoosterTabMixin
+    from megaadb.tabs.battery_lab import BatteryLabTabMixin
+    from megaadb.tabs.thermal import ThermalTabMixin
+    from megaadb.tabs.split_apk import SplitApkTabMixin
+    from megaadb.tabs.multi_transfer import MultiTransferTabMixin
     _PKG_AVAILABLE = True
 except ImportError:
     # Fallback: package not installed — use inline definitions below
@@ -50,6 +56,18 @@ except ImportError:
     class NotifHistoryTabMixin:    # type: ignore
         pass
     class WebhookTabMixin:         # type: ignore
+        pass
+    class StalkerwareTabMixin:     # type: ignore
+        pass
+    class GameBoosterTabMixin:     # type: ignore
+        pass
+    class BatteryLabTabMixin:      # type: ignore
+        pass
+    class ThermalTabMixin:         # type: ignore
+        pass
+    class SplitApkTabMixin:        # type: ignore
+        pass
+    class MultiTransferTabMixin:   # type: ignore
         pass
     _PKG_AVAILABLE = False
 
@@ -217,7 +235,7 @@ FONT_XL  = ("Consolas", 16, "bold")
 FONT_SM  = ("Consolas", 8)
 
 class MegaADB(
-    # Phase 2B tab mixins (8 extracted)
+    # Phase 2B tab mixins (14 extracted)
     TutorialTabMixin,
     DisplayLabTabMixin,
     PhoneServersTabMixin,
@@ -226,6 +244,12 @@ class MegaADB(
     MiniToolsTabMixin,
     NotifHistoryTabMixin,
     WebhookTabMixin,
+    StalkerwareTabMixin,
+    GameBoosterTabMixin,
+    BatteryLabTabMixin,
+    ThermalTabMixin,
+    SplitApkTabMixin,
+    MultiTransferTabMixin,
 ):
     def __init__(self, root):
         self.root = root
@@ -23187,343 +23211,13 @@ Web report:
         "/sdcard/Android/.sys", "/data/.config/spy",
     ]
 
-    def _tab_stalkerware(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="🕵 Anti-Stalkerware")
-        tk.Label(frame, text="🕵 Stalkerware Detector — Defensive scanner",
-                 bg=BG, fg=GREEN, font=FONT_BIG).pack(pady=(10,2))
-        tk.Label(frame, text="Scan for known spyware fingerprints (mSpy, FlexiSpy, Pegasus indicators, Cocospy, etc.)",
-                 bg=BG, fg=SUBTEXT, font=FONT_SM).pack(pady=(0,8))
-
-        ctrl = tk.Frame(frame, bg=BG3, pady=4); ctrl.pack(fill="x", padx=10, pady=4)
-        self._btn(ctrl, "🔍 Full Scan",
-                  lambda: self._sw_scan(), "R.TButton").pack(side="left", padx=2)
-        self._btn(ctrl, "📋 Suspicious Permissions",
-                  lambda: self._sw_perm_scan(), "Y.TButton").pack(side="left", padx=2)
-        self._btn(ctrl, "📡 Accessibility services",
-                  lambda: self._sw_access_scan(), "B.TButton").pack(side="left", padx=2)
-        self._btn(ctrl, "🔐 Device admins",
-                  lambda: self._sw_admin_scan(), "P.TButton").pack(side="left", padx=2)
-        self._btn(ctrl, "👁 Hidden processes",
-                  lambda: self._sw_proc_scan(), "O.TButton").pack(side="left", padx=2)
-        self._btn(ctrl, "💾 Export report",
-                  lambda: self._sw_export(), "G.TButton").pack(side="right", padx=2)
-
-        lf, self.sw_log = self._log_widget(frame); lf.pack(fill="both", expand=True, padx=10, pady=(4,8))
-
-    def _sw_scan(self):
-        def _do():
-            self._start_prog()
-            self._log(self.sw_log, "🕵 Stalkerware scan starting...\n\n", BLUE)
-            out, _, _ = self._adb(["shell","pm","list","packages","-a"], timeout=15)
-            installed = [l.replace("package:","").strip() for l in (out or "").splitlines() if l.strip()]
-            found = []
-            for name, pkg_sig in self.STALKERWARE_PKGS:
-                for p in installed:
-                    if pkg_sig.lower() in p.lower():
-                        found.append((name, p))
-            if found:
-                self._log(self.sw_log, f"🚨 {len(found)} KNOWN STALKERWARE FOUND:\n", RED)
-                for n, p in found:
-                    self._log(self.sw_log, f"   • [{n}] {p}\n", RED)
-            else:
-                self._log(self.sw_log, "✅ No known stalkerware packages detected\n", GREEN)
-            # Suspicious paths
-            self._log(self.sw_log, "\n📂 Checking suspicious paths...\n", BLUE)
-            for path in self.STALKERWARE_PATHS:
-                out, _, _ = self._adb(["shell","ls",path,"2>/dev/null"], timeout=8)
-                if out.strip():
-                    self._log(self.sw_log, f"  ⚠ Found: {path}\n", RED)
-            self._log(self.sw_log, "\n✅ Path scan complete\n\n", GREEN)
-            self._sw_perm_scan_inner()
-            self._sw_access_scan_inner()
-            self._sw_admin_scan_inner()
-            self._log(self.sw_log, "\n━━━ SCAN COMPLETE ━━━\n", BLUE)
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _sw_perm_scan_inner(self):
-        self._log(self.sw_log, "🔐 Apps with SUS combo (SMS+CAMERA+MIC+LOC+ACCESSIBILITY)...\n", BLUE)
-        out, _, _ = self._adb(["shell","pm","list","packages","-3"], timeout=15)
-        pkgs = [l.replace("package:","").strip() for l in (out or "").splitlines() if l.strip()]
-        sus_perms = ["READ_SMS","RECORD_AUDIO","CAMERA","ACCESS_FINE_LOCATION","BIND_ACCESSIBILITY_SERVICE"]
-        for p in pkgs[:80]:
-            o, _, _ = self._adb(["shell","dumpsys","package",p,"|","grep","permission"], timeout=12)
-            n = sum(1 for s in sus_perms if s in (o or ""))
-            if n >= 4:
-                self._log(self.sw_log, f"  ⚠ {p} ({n}/5 dangerous combo)\n", ORANGE)
-
-    def _sw_perm_scan(self):
-        threading.Thread(target=lambda: (self._start_prog(), self._sw_perm_scan_inner(), self._stop_prog()), daemon=True).start()
-
-    def _sw_access_scan_inner(self):
-        out, _, _ = self._adb(["shell","settings","get","secure","enabled_accessibility_services"], timeout=8)
-        self._log(self.sw_log, "\n♿ Accessibility services enabled:\n", BLUE)
-        if out and out.strip() not in ("null",""):
-            for svc in out.strip().split(":"):
-                self._log(self.sw_log, f"  • {svc}\n", YELLOW)
-        else:
-            self._log(self.sw_log, "  (none)\n", GREEN)
-
-    def _sw_access_scan(self):
-        threading.Thread(target=lambda: (self._start_prog(), self._sw_access_scan_inner(), self._stop_prog()), daemon=True).start()
-
-    def _sw_admin_scan_inner(self):
-        out, _, _ = self._adb(["shell","dpm","list-owners"], timeout=10)
-        out2, _, _ = self._adb(["shell","dumpsys","device_policy"], timeout=15)
-        self._log(self.sw_log, "\n🔐 Device admins:\n", BLUE)
-        self._log(self.sw_log, (out + "\n" + (out2[:1500] if out2 else "")), YELLOW)
-
-    def _sw_admin_scan(self):
-        threading.Thread(target=lambda: (self._start_prog(), self._sw_admin_scan_inner(), self._stop_prog()), daemon=True).start()
-
-    def _sw_proc_scan(self):
-        def _do():
-            out, _, _ = self._adb(["shell","ps","-A"], timeout=15)
-            self._log(self.sw_log, "👁 Process list:\n" + (out or "")[:5000] + "\n", BLUE)
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _sw_export(self):
-        dest = filedialog.asksaveasfilename(defaultextension=".txt",
-                                             initialfile=f"stalkerware_scan_{int(time.time())}.txt")
-        if not dest: return
-        try:
-            with open(dest,"w",encoding="utf-8") as f: f.write(self.sw_log.get("1.0","end"))
-            messagebox.showinfo("💾","Report saved")
-        except Exception as e:
-            messagebox.showerror("❌", str(e))
-
     # ─── Magisk / KernelSU Patcher ───
     # ═══════════════════════════════════════════════════════════════════════
     #  v7.10 — BATCH C: GAME BOOSTER / BATTERY LAB / AUTOMATION / DISPLAY
     # ═══════════════════════════════════════════════════════════════════════
 
     # ─── Game Booster + FPS Overlay ───
-    def _tab_game_booster(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="🎮 Game Booster")
-        tk.Label(frame, text="🎮 Game Booster + FPS Overlay",
-                 bg=BG, fg=GREEN, font=FONT_BIG).pack(pady=(10,2))
-
-        b1 = tk.Frame(frame, bg=BG3, pady=4); b1.pack(fill="x", padx=10, pady=4)
-        tk.Label(b1, text="🚀 Boost:", bg=BG3, fg=BLUE, font=FONT_B).pack(side="left", padx=6)
-        self._btn(b1, "💥 Kill all background apps",
-                  lambda: self._gb_kill_bg(), "R.TButton").pack(side="left", padx=2)
-        self._btn(b1, "⚡ Set CPU governor → performance",
-                  lambda: self._gb_governor("performance"), "G.TButton").pack(side="left", padx=2)
-        self._btn(b1, "🔋 Restore governor → schedutil",
-                  lambda: self._gb_governor("schedutil"), "Y.TButton").pack(side="left", padx=2)
-        self._btn(b1, "🚫 Disable WiFi scan throttling",
-                  lambda: self._gb_no_throttle(), "P.TButton").pack(side="left", padx=2)
-
-        b2 = tk.Frame(frame, bg=BG3, pady=4); b2.pack(fill="x", padx=10, pady=4)
-        tk.Label(b2, text="📊 Info:", bg=BG3, fg=BLUE, font=FONT_B).pack(side="left", padx=6)
-        self._btn(b2, "🖥 GPU info",
-                  lambda: self._gb_gpu_info(), "B.TButton").pack(side="left", padx=2)
-        self._btn(b2, "🌡 CPU governors available",
-                  lambda: self._gb_governors_avail(), "G.TButton").pack(side="left", padx=2)
-        self._btn(b2, "📈 FPS overlay ON",
-                  lambda: self._gb_fps_overlay(True), "P.TButton").pack(side="left", padx=2)
-        self._btn(b2, "📉 FPS overlay OFF",
-                  lambda: self._gb_fps_overlay(False), "R.TButton").pack(side="left", padx=2)
-        self._btn(b2, "⏱ GPU profile bars ON/OFF",
-                  lambda: self._gb_gpu_bars(), "Y.TButton").pack(side="left", padx=2)
-
-        b3 = tk.Frame(frame, bg=BG3, pady=4); b3.pack(fill="x", padx=10, pady=4)
-        tk.Label(b3, text="🎯 Benchmark:", bg=BG3, fg=BLUE, font=FONT_B).pack(side="left", padx=6)
-        self._btn(b3, "🏁 CPU stress (10s)",
-                  lambda: self._gb_cpu_stress(), "G.TButton").pack(side="left", padx=2)
-        self._btn(b3, "💾 Storage speed test",
-                  lambda: self._gb_storage_speed(), "B.TButton").pack(side="left", padx=2)
-
-        lf, self.gb_log = self._log_widget(frame); lf.pack(fill="both", expand=True, padx=10, pady=(4,8))
-
-    def _gb_kill_bg(self):
-        def _do():
-            out, _, _ = self._adb(["shell","pm","list","packages","-3"], timeout=15)
-            pkgs = [l.replace("package:","").strip() for l in (out or "").splitlines() if l.strip()]
-            for p in pkgs:
-                self._adb(["shell","am","force-stop",p], timeout=8)
-            self._log(self.gb_log, f"💥 Killed {len(pkgs)} bg apps\n", GREEN)
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _gb_governor(self, gov):
-        if self.safe_mode.get():
-            messagebox.showwarning("🛡 Safe Mode","ON"); return
-        def _do():
-            for cpu in range(8):
-                self._adb(["shell","su","-c", f"echo {gov} > /sys/devices/system/cpu/cpu{cpu}/cpufreq/scaling_governor 2>/dev/null"], timeout=8)
-            self._log(self.gb_log, f"⚡ Governor → {gov}\n", GREEN)
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _gb_no_throttle(self):
-        self._adb(["shell","settings","put","global","wifi_scan_throttle_enabled","0"], timeout=8)
-        self._log(self.gb_log, "🚫 WiFi scan throttle disabled\n", GREEN)
-
-    def _gb_gpu_info(self):
-        def _do():
-            for prop in ("ro.hardware.vulkan","ro.opengles.version","ro.vendor.qti.gpu","ro.hardware.egl"):
-                o, _, _ = self._adb(["shell","getprop",prop], timeout=5)
-                self._log(self.gb_log, f"  {prop}: {o.strip() or '?'}\n")
-            out, _, _ = self._adb(["shell","dumpsys","SurfaceFlinger","|","grep","-i","gles\\|gpu\\|vendor"], timeout=10)
-            self._log(self.gb_log, "\n" + (out or "(empty)")[:1000] + "\n", BLUE)
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _gb_governors_avail(self):
-        out, _, _ = self._adb(["shell","cat","/sys/devices/system/cpu/cpu0/cpufreq/scaling_available_governors"], timeout=8)
-        self._log(self.gb_log, f"🌡 Available: {out.strip()}\n", BLUE)
-
-    def _gb_fps_overlay(self, on):
-        v = "1" if on else "0"
-        self._adb(["shell","settings","put","system","show_fps","" + v], timeout=8)
-        self._adb(["shell","setprop","debug.sf.showfps","" + v], timeout=8)
-        self._log(self.gb_log, f"📊 FPS overlay {'ON' if on else 'OFF'} (reboot may be needed)\n", GREEN)
-
-    def _gb_gpu_bars(self):
-        out, _, _ = self._adb(["shell","getprop","debug.hwui.profile"], timeout=5)
-        new = "false" if "true" in (out or "") else "visual_bars"
-        self._adb(["shell","setprop","debug.hwui.profile",new], timeout=8)
-        self._log(self.gb_log, f"⏱ GPU bars → {new}\n", GREEN)
-
-    def _gb_cpu_stress(self):
-        def _do():
-            self._start_prog()
-            self._log(self.gb_log, "🏁 Stressing 10s...\n", BLUE)
-            self._adb(["shell","timeout","10","sh","-c","for i in 1 2 3 4 5 6 7 8; do (while :; do :; done) & done; wait"], timeout=15)
-            self._log(self.gb_log, "✅ Done\n", GREEN)
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _gb_storage_speed(self):
-        def _do():
-            self._start_prog()
-            self._log(self.gb_log, "💾 Storage test (100 MB write/read)...\n", BLUE)
-            self._adb(["shell","dd","if=/dev/zero","of=/sdcard/_speed.tmp","bs=1M","count=100","conv=fsync"], timeout=120)
-            out, _, _ = self._adb(["shell","dd","if=/sdcard/_speed.tmp","of=/dev/null","bs=1M"], timeout=120)
-            self._adb(["shell","rm","/sdcard/_speed.tmp"], timeout=5)
-            self._log(self.gb_log, f"💾 Read result:\n{out}\n", GREEN)
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
-
     # ─── Battery Health Lab ───
-    def _tab_battery_lab(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="🔋 Battery Lab")
-        tk.Label(frame, text="🔋 Battery Health Lab",
-                 bg=BG, fg=GREEN, font=FONT_BIG).pack(pady=(10,2))
-
-        b1 = tk.Frame(frame, bg=BG3, pady=4); b1.pack(fill="x", padx=10, pady=4)
-        self._btn(b1, "🔋 Live battery",
-                  lambda: self._bl_live(), "G.TButton").pack(side="left", padx=2)
-        self._btn(b1, "♻ Cycle count",
-                  lambda: self._bl_cycles(), "B.TButton").pack(side="left", padx=2)
-        self._btn(b1, "⚡ Charge speed (watts)",
-                  lambda: self._bl_watts(), "P.TButton").pack(side="left", padx=2)
-        self._btn(b1, "🌡 Temperature live",
-                  lambda: self._bl_temp_live(), "R.TButton").pack(side="left", padx=2)
-        self._btn(b1, "💯 Health %",
-                  lambda: self._bl_health(), "Y.TButton").pack(side="left", padx=2)
-        self._btn(b1, "📊 Per-app drain (24h)",
-                  lambda: self._bl_drain_per_app(), "O.TButton").pack(side="left", padx=2)
-
-        # Live chart
-        self.bl_canvas = tk.Canvas(frame, height=140, bg="#000005",
-                                    highlightthickness=1, highlightbackground=GREEN)
-        self.bl_canvas.pack(fill="x", padx=10, pady=4)
-        self.bl_history = []
-
-        lf, self.bl_log = self._log_widget(frame); lf.pack(fill="both", expand=True, padx=10, pady=(4,8))
-        self._bl_live_running = False
-
-    def _bl_live(self):
-        if self._bl_live_running: return
-        self._bl_live_running = True
-        def _loop():
-            while self._bl_live_running:
-                out, _, _ = self._adb(["shell","dumpsys","battery"], timeout=8)
-                import re as _re
-                lvl = _re.search(r"level:\s*(\d+)", out or "")
-                vol = _re.search(r"voltage:\s*(\d+)", out or "")
-                temp = _re.search(r"temperature:\s*(\d+)", out or "")
-                cur = _re.search(r"current now:\s*(-?\d+)", out or "")
-                if lvl and vol:
-                    L = int(lvl.group(1)); V = int(vol.group(1))/1000
-                    T = int(temp.group(1))/10 if temp else 0
-                    I = int(cur.group(1))/1000 if cur else 0
-                    W = abs(V * I / 1000)
-                    self.bl_history.append((L, V, T, W))
-                    if len(self.bl_history) > 100: self.bl_history.pop(0)
-                    self._log(self.bl_log, f"{L}% {V:.2f}V {T:.1f}°C {W:.2f}W\n", GREEN)
-                    self._bl_draw()
-                time.sleep(3)
-        threading.Thread(target=_loop, daemon=True).start()
-        # Stop after 60s
-        self.root.after(60000, lambda: setattr(self,"_bl_live_running",False))
-
-    def _bl_draw(self):
-        c = self.bl_canvas
-        try: c.delete("all")
-        except Exception: return
-        if not self.bl_history: return
-        w = c.winfo_width() or 800; h = 140
-        n = len(self.bl_history)
-        # Level (green)
-        pts = []
-        for i, (L, _, _, _) in enumerate(self.bl_history):
-            x = int(w * i / max(1,n-1)); y = int(h - (L/100) * (h-20))
-            pts += [x, y]
-        if len(pts) >= 4: c.create_line(*pts, fill=GREEN, width=2)
-        # Temp (red)
-        pts = []
-        mxT = max((t for _,_,t,_ in self.bl_history), default=40) or 40
-        for i, (_, _, T, _) in enumerate(self.bl_history):
-            x = int(w * i / max(1,n-1)); y = int(h - (T/mxT) * (h-20))
-            pts += [x, y]
-        if len(pts) >= 4: c.create_line(*pts, fill=RED, width=1, dash=(2,2))
-        c.create_text(8, 8, anchor="w", text=f"%{self.bl_history[-1][0]}  T{self.bl_history[-1][2]:.1f}°C  {self.bl_history[-1][3]:.2f}W",
-                       fill=GREEN, font=("Consolas",8,"bold"))
-
-    def _bl_cycles(self):
-        for path in ("/sys/class/power_supply/battery/cycle_count",
-                      "/sys/class/power_supply/bms/cycle_count"):
-            out, _, _ = self._adb(["shell","su","-c", f"cat {path}"], timeout=8)
-            if out.strip().isdigit():
-                self._log(self.bl_log, f"♻ Cycles: {out.strip()}\n", GREEN); return
-        self._log(self.bl_log, "❌ Cycle count unavailable (needs root + supported kernel)\n", RED)
-
-    def _bl_watts(self):
-        def _do():
-            samples = []
-            for _ in range(5):
-                out, _, _ = self._adb(["shell","dumpsys","battery","|","grep","-E","voltage|current"], timeout=8)
-                import re as _re
-                v = _re.search(r"voltage:\s*(\d+)", out or "")
-                i = _re.search(r"current now:\s*(-?\d+)", out or "")
-                if v and i:
-                    V = int(v.group(1))/1000; I = abs(int(i.group(1)))/1000
-                    W = V*I/1000
-                    samples.append(W)
-                time.sleep(2)
-            if samples:
-                avg = sum(samples)/len(samples)
-                self._log(self.bl_log, f"⚡ Charge: ~{avg:.2f} W (5s avg)\n", GREEN)
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _bl_temp_live(self):
-        self._bl_live()
-
-    def _bl_health(self):
-        for path in ("/sys/class/power_supply/battery/health",
-                      "/sys/class/power_supply/battery/capacity"):
-            out, _, _ = self._adb(["shell","su","-c", f"cat {path}"], timeout=8)
-            self._log(self.bl_log, f"{path}: {out.strip()}\n", GREEN)
-
-    def _bl_drain_per_app(self):
-        def _do():
-            out, _, _ = self._adb(["shell","dumpsys","batterystats","--charged"], timeout=30)
-            self._show_popup("📊 Battery drain per app", (out or "")[:8000])
-        threading.Thread(target=_do, daemon=True).start()
-
     # ─── Smart Automation Engine ───
     def _tab_automation(self):
         frame = ttk.Frame(self.nb, style="Dark.TFrame")
@@ -23871,152 +23565,6 @@ Web report:
     # Class attribute: TU_CONTENT
 
     # ─── Multi-Phone Direct Transfer ───
-    def _tab_multi_transfer(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="📲 Multi Transfer")
-        tk.Label(frame, text="📲 Multi-Phone Direct Transfer",
-                 bg=BG, fg=GREEN, font=FONT_BIG).pack(pady=(10,2))
-        tk.Label(frame, text="2 phones connected → pull from source → push to target. Files briefly stored in scratch folder.",
-                 bg=BG, fg=SUBTEXT, font=FONT_SM).pack(pady=(0,8))
-
-        sel = tk.Frame(frame, bg=PANEL, padx=10, pady=6); sel.pack(fill="x", padx=10, pady=4)
-        tk.Label(sel, text="Source device:", bg=PANEL, fg=BLUE, font=FONT_B).pack(side="left", padx=4)
-        self.mt_src = tk.StringVar()
-        self.mt_src_cb = ttk.Combobox(sel, textvariable=self.mt_src, width=20, state="readonly")
-        self.mt_src_cb.pack(side="left", padx=2)
-        tk.Label(sel, text="Target:", bg=PANEL, fg=BLUE, font=FONT_B).pack(side="left", padx=(12,4))
-        self.mt_dst = tk.StringVar()
-        self.mt_dst_cb = ttk.Combobox(sel, textvariable=self.mt_dst, width=20, state="readonly")
-        self.mt_dst_cb.pack(side="left", padx=2)
-        self._btn(sel, "🔄 Refresh",
-                  lambda: self._mt_refresh(), "B.TButton").pack(side="left", padx=4)
-
-        act = tk.Frame(frame, bg=BG3, pady=4); act.pack(fill="x", padx=10, pady=4)
-        self._btn(act, "📁 Transfer a file",
-                  lambda: self._mt_transfer_file(), "G.TButton").pack(side="left", padx=2)
-        self._btn(act, "📂 Transfer a folder",
-                  lambda: self._mt_transfer_folder(), "B.TButton").pack(side="left", padx=2)
-        self._btn(act, "📦 Transfer an APK (by package)",
-                  lambda: self._mt_transfer_apk(), "P.TButton").pack(side="left", padx=2)
-        self._btn(act, "📸 Copy all photos",
-                  lambda: self._mt_copy_photos(), "Y.TButton").pack(side="left", padx=2)
-        self._btn(act, "💬 Copy WhatsApp media",
-                  lambda: self._mt_copy_wa(), "O.TButton").pack(side="left", padx=2)
-
-        lf, self.mt_log = self._log_widget(frame); lf.pack(fill="both", expand=True, padx=10, pady=(4,8))
-        self._mt_refresh()
-
-    def _mt_refresh(self):
-        devs = [s for s, st in self._detect_adb_devices() if st == "device"]
-        self.mt_src_cb["values"] = devs
-        self.mt_dst_cb["values"] = devs
-        if devs:
-            if not self.mt_src.get() or self.mt_src.get() not in devs:
-                self.mt_src.set(devs[0])
-            if len(devs) > 1 and (not self.mt_dst.get() or self.mt_dst.get() == self.mt_src.get()):
-                self.mt_dst.set(devs[1])
-        self._log(self.mt_log, f"🔄 {len(devs)} devices found\n", GREEN)
-
-    def _mt_scratch(self):
-        d = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_transfer_scratch")
-        os.makedirs(d, exist_ok=True)
-        return d
-
-    def _mt_pull(self, dev, remote, local):
-        return self._adb(["-s", dev, "pull", remote, local], timeout=600)
-
-    def _mt_push(self, dev, local, remote):
-        return self._adb(["-s", dev, "push", local, remote], timeout=600)
-
-    def _mt_transfer_file(self):
-        src = self.mt_src.get(); dst = self.mt_dst.get()
-        if not src or not dst: messagebox.showwarning("⚠","Need 2 devices"); return
-        remote_src = simpledialog.askstring("Source path", f"File on {src}:", parent=self.root, initialvalue="/sdcard/Download/")
-        if not remote_src: return
-        remote_dst = simpledialog.askstring("Dest path", f"Where on {dst}:", parent=self.root, initialvalue="/sdcard/Download/")
-        if not remote_dst: return
-        def _do():
-            self._start_prog()
-            scratch = os.path.join(self._mt_scratch(), os.path.basename(remote_src))
-            self._log(self.mt_log, f"📥 Pull from {src}...\n", BLUE)
-            self._mt_pull(src, remote_src, scratch)
-            self._log(self.mt_log, f"📤 Push to {dst}...\n", BLUE)
-            self._mt_push(dst, scratch, remote_dst)
-            try: os.remove(scratch)
-            except: pass
-            self._log(self.mt_log, "✅ Done\n", GREEN)
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _mt_transfer_folder(self):
-        src = self.mt_src.get(); dst = self.mt_dst.get()
-        if not src or not dst: return
-        rs = simpledialog.askstring("Source folder", f"Folder on {src}:", parent=self.root, initialvalue="/sdcard/DCIM/")
-        if not rs: return
-        rd = simpledialog.askstring("Dest folder", f"On {dst}:", parent=self.root, initialvalue="/sdcard/DCIM/")
-        if not rd: return
-        def _do():
-            self._start_prog()
-            scratch = os.path.join(self._mt_scratch(), os.path.basename(rs.rstrip("/")))
-            os.makedirs(scratch, exist_ok=True)
-            self._log(self.mt_log, f"📥 Pulling {rs} from {src}...\n", BLUE)
-            self._mt_pull(src, rs, scratch)
-            self._log(self.mt_log, f"📤 Pushing to {dst}...\n", BLUE)
-            self._mt_push(dst, scratch, rd)
-            shutil.rmtree(scratch, ignore_errors=True)
-            self._log(self.mt_log, "✅ Done\n", GREEN)
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _mt_transfer_apk(self):
-        src = self.mt_src.get(); dst = self.mt_dst.get()
-        if not src or not dst: return
-        pkg = simpledialog.askstring("Package", f"Package on {src}:", parent=self.root)
-        if not pkg: return
-        def _do():
-            self._start_prog()
-            out, _, _ = self._adb(["-s",src,"shell","pm","path",pkg], timeout=15)
-            for line in out.splitlines():
-                if line.startswith("package:"):
-                    remote = line.replace("package:","").strip()
-                    scratch = os.path.join(self._mt_scratch(), f"{pkg}.apk")
-                    self._mt_pull(src, remote, scratch)
-                    self._log(self.mt_log, f"📦 Installing on {dst}...\n", BLUE)
-                    out2, err2, rc = self._adb(["-s",dst,"install","-r",scratch], timeout=300)
-                    self._log(self.mt_log, (out2+err2)+"\n", GREEN if rc==0 else RED)
-                    try: os.remove(scratch)
-                    except: pass
-                    break
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _mt_copy_photos(self):
-        src = self.mt_src.get(); dst = self.mt_dst.get()
-        if not src or not dst: return
-        if not messagebox.askyesno("📸","Copy ALL photos from /sdcard/DCIM/ to other device? Can be many GB."): return
-        def _do():
-            scratch = os.path.join(self._mt_scratch(), "DCIM")
-            self._start_prog()
-            self._mt_pull(src, "/sdcard/DCIM/", scratch)
-            self._mt_push(dst, scratch, "/sdcard/")
-            shutil.rmtree(scratch, ignore_errors=True)
-            self._stop_prog()
-            self._log(self.mt_log, "✅ Photos copied\n", GREEN)
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _mt_copy_wa(self):
-        src = self.mt_src.get(); dst = self.mt_dst.get()
-        if not src or not dst: return
-        def _do():
-            scratch = os.path.join(self._mt_scratch(), "WhatsApp")
-            self._start_prog()
-            self._mt_pull(src, "/sdcard/WhatsApp/", scratch)
-            self._mt_push(dst, scratch, "/sdcard/")
-            shutil.rmtree(scratch, ignore_errors=True)
-            self._stop_prog()
-            self._log(self.mt_log, "✅ WhatsApp media copied\n", GREEN)
-        threading.Thread(target=_do, daemon=True).start()
-
     # ═══════════════════════════════════════════════════════════════════════
     #  v7.12 — BATCH E: PHONE SERVERS / MINI TOOLS / NOTIFICATIONS / WEBHOOK
     # ═══════════════════════════════════════════════════════════════════════
@@ -25985,205 +25533,6 @@ th{{background:#1a1a3a;color:#00ff88}}</style></head>
     # ═══════════════════════════════════════════════════════════════════════
 
     # ─── Split APK / XAPK / APKM Installer ───
-    def _tab_split_apk(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="📦 Split APK")
-
-        tk.Label(frame, text="📦 Split APK / XAPK / APKM / APKS Installer",
-                 bg=BG, fg=GREEN, font=FONT_BIG).pack(pady=(10,2))
-        tk.Label(frame, text="Premium app bundles install karo (split APKs + OBB + assets)",
-                 bg=BG, fg=SUBTEXT, font=FONT_SM).pack(pady=(0,8))
-
-        inp = tk.Frame(frame, bg=PANEL, padx=10, pady=8); inp.pack(fill="x", padx=10, pady=4)
-        tk.Label(inp, text="Bundle file:", bg=PANEL, fg=BLUE, font=FONT_B).pack(side="left", padx=4)
-        self.sa_bundle = tk.StringVar(value="(none)")
-        tk.Label(inp, textvariable=self.sa_bundle, bg=PANEL, fg=YELLOW,
-                 font=("Consolas",8), anchor="w").pack(side="left", padx=4, fill="x", expand=True)
-        self._btn(inp, "📂 Pick", lambda: self._sa_pick(), "G.TButton").pack(side="left", padx=2)
-
-        info = tk.Frame(frame, bg=PANEL, padx=10, pady=6); info.pack(fill="x", padx=10, pady=4)
-        self.sa_info = tk.StringVar(value="(pick bundle)")
-        tk.Label(info, textvariable=self.sa_info, bg=PANEL, fg=TEXT,
-                 font=("Consolas", 9), anchor="w", justify="left",
-                 wraplength=900).pack(fill="x")
-
-        act = tk.Frame(frame, bg=BG3, pady=4); act.pack(fill="x", padx=10, pady=4)
-        self._btn(act, "🔍 Inspect bundle",
-                  lambda: self._sa_inspect(), "B.TButton").pack(side="left", padx=2)
-        self._btn(act, "📤 Extract only",
-                  lambda: self._sa_extract_only(), "P.TButton").pack(side="left", padx=2)
-        self._btn(act, "🔥 INSTALL bundle",
-                  lambda: self._sa_install(), "R.TButton").pack(side="left", padx=2)
-        self._btn(act, "📂 Install splits from folder",
-                  lambda: self._sa_install_folder(), "Y.TButton").pack(side="left", padx=2)
-        self._btn(act, "📖 Format guide",
-                  lambda: self._sa_guide(), "G.TButton").pack(side="left", padx=2)
-
-        lf, self.sa_log = self._log_widget(frame); lf.pack(fill="both", expand=True, padx=10, pady=(4,8))
-
-    def _sa_pick(self):
-        f = filedialog.askopenfilename(
-            filetypes=[("Bundles","*.apks *.xapk *.apkm *.apk"),("All","*.*")])
-        if not f: return
-        self.sa_bundle.set(f)
-        self._sa_inspect()
-
-    def _sa_inspect(self):
-        f = self.sa_bundle.get()
-        if not os.path.exists(f): return
-        def _do():
-            try:
-                size = self._fmt_bytes(os.path.getsize(f))
-                ext = os.path.splitext(f)[1].lower()
-                with zipfile.ZipFile(f) as z:
-                    names = z.namelist()
-                    apks = [n for n in names if n.endswith(".apk")]
-                    obbs = [n for n in names if "obb" in n.lower() and n.endswith(".obb")]
-                    manifest_files = [n for n in names if n in ("manifest.json","info.json")]
-                # Read manifest
-                pkg_name = ver = "?"
-                with zipfile.ZipFile(f) as z:
-                    for mf in manifest_files:
-                        try:
-                            data = z.read(mf).decode("utf-8", errors="replace")
-                            m = json.loads(data)
-                            pkg_name = m.get("package_name") or m.get("pkg") or m.get("packageName") or pkg_name
-                            ver = str(m.get("version") or m.get("versionName") or ver)
-                        except Exception: pass
-                txt = (f"📦 Format: {ext.upper()}\n"
-                       f"📏 Size: {size}\n"
-                       f"📂 Contains: {len(apks)} APK(s), {len(obbs)} OBB(s)\n"
-                       f"🏷 Package: {pkg_name}\n"
-                       f"🔢 Version: {ver}\n"
-                       f"📜 APKs: {', '.join(apks[:10])}{'...' if len(apks)>10 else ''}\n"
-                       f"💾 OBBs: {', '.join(obbs[:5])}{'...' if len(obbs)>5 else ''}\n")
-                self.sa_info.set(txt)
-                self._sa_meta = {"pkg": pkg_name, "apks": apks, "obbs": obbs, "ver": ver}
-                self._log(self.sa_log, "🔍 " + txt + "\n", BLUE)
-            except Exception as e:
-                self._log(self.sa_log, f"❌ {e}\n", RED)
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _sa_extract_only(self):
-        f = self.sa_bundle.get()
-        if not os.path.exists(f): return
-        dest = filedialog.askdirectory(title="Extract to")
-        if not dest: return
-        def _do():
-            self._start_prog()
-            try:
-                with zipfile.ZipFile(f) as z: z.extractall(dest)
-                self._log(self.sa_log, f"📤 Extracted to {dest}\n", GREEN)
-            except Exception as e:
-                self._log(self.sa_log, f"❌ {e}\n", RED)
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _sa_install(self):
-        f = self.sa_bundle.get()
-        if not os.path.exists(f):
-            messagebox.showwarning("⚠","Pick bundle"); return
-        if not self._dev():
-            messagebox.showwarning("📱","No device"); return
-        def _do():
-            self._start_prog()
-            self._log(self.sa_log, "📥 Extracting bundle...\n", BLUE)
-            tmpd = os.path.join(os.path.dirname(os.path.abspath(__file__)), "_split_apk_tmp")
-            shutil.rmtree(tmpd, ignore_errors=True); os.makedirs(tmpd)
-            try:
-                with zipfile.ZipFile(f) as z: z.extractall(tmpd)
-            except Exception as e:
-                self._log(self.sa_log, f"❌ Extract: {e}\n", RED)
-                self._stop_prog(); return
-            # Install all .apk files via install-multiple
-            apks = []
-            for root, _, files in os.walk(tmpd):
-                for name in files:
-                    if name.endswith(".apk"):
-                        apks.append(os.path.join(root, name))
-            if not apks:
-                self._log(self.sa_log, "❌ No APKs found\n", RED)
-                self._stop_prog(); return
-            self._log(self.sa_log, f"📦 Installing {len(apks)} APK(s) via install-multiple...\n", BLUE)
-            out, err, rc = self._adb(["install-multiple","-r","-g"] + apks, timeout=600)
-            self._log(self.sa_log, (out+err)+"\n", GREEN if rc==0 else RED)
-            # Push OBBs if any
-            obbs = []
-            for root, _, files in os.walk(tmpd):
-                for name in files:
-                    if name.endswith(".obb"):
-                        obbs.append(os.path.join(root, name))
-            if obbs and rc == 0:
-                pkg = getattr(self, "_sa_meta", {}).get("pkg") or "?"
-                if pkg != "?":
-                    obb_dir = f"/sdcard/Android/obb/{pkg}/"
-                    self._adb(["shell","mkdir","-p",obb_dir], timeout=10)
-                    for obb in obbs:
-                        self._log(self.sa_log, f"📂 Push OBB: {os.path.basename(obb)}\n", BLUE)
-                        self._adb(["push", obb, obb_dir], timeout=600)
-                    self._log(self.sa_log, f"✅ Pushed {len(obbs)} OBB to {obb_dir}\n", GREEN)
-                else:
-                    self._log(self.sa_log, "⚠ Can't auto-push OBB (package name unknown)\n", YELLOW)
-            shutil.rmtree(tmpd, ignore_errors=True)
-            self._log(self.sa_log, "✅ Install complete\n", GREEN)
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _sa_install_folder(self):
-        d = filedialog.askdirectory(title="Folder with .apk splits")
-        if not d: return
-        apks = [os.path.join(d, f) for f in os.listdir(d) if f.endswith(".apk")]
-        if not apks:
-            messagebox.showwarning("⚠","No .apk in folder"); return
-        def _do():
-            self._start_prog()
-            self._log(self.sa_log, f"📦 install-multiple {len(apks)} files...\n", BLUE)
-            out, err, rc = self._adb(["install-multiple","-r","-g"] + apks, timeout=600)
-            self._log(self.sa_log, (out+err)+"\n", GREEN if rc==0 else RED)
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _sa_guide(self):
-        guide = """📖 Split APK Formats Guide
-═══════════════════════════════════
-
-🔸 Android App Bundle (.aab) — Google Play distributable
-  Cannot install directly; needs splitting via bundletool
-  bundletool build-apks --bundle=app.aab --output=app.apks
-
-🔸 APKS (.apks) — bundletool output ZIP
-  Contains base + config splits + metadata
-  Install: bundletool install-apks OR install-multiple
-
-🔸 XAPK (.xapk) — APKPure / similar format
-  ZIP with: base.apk + config.* APKs + .obb assets + manifest.json
-  Auto-installer apps handle this
-
-🔸 APKM (.apkm) — APKMirror format
-  Similar to XAPK; ZIP with multiple .apk + info.json
-
-🔸 Splits required for ABI/density/locale:
-  base.apk           — main code
-  split_config.armeabi_v7a.apk — ARM 32-bit
-  split_config.arm64_v8a.apk   — ARM 64-bit
-  split_config.x86_64.apk      — x86
-  split_config.xxhdpi.apk      — high density
-  split_config.en.apk          — English strings
-
-🔸 OBB files (expansion):
-  Pushed to /sdcard/Android/obb/<package>/
-  Format: main.<version>.<package>.obb or patch.<version>.<package>.obb
-
-🔸 Why split?
-  Reduces install size — only device-specific code/assets installed
-  Required by Google Play since 2021
-
-🔸 ADB install-multiple syntax:
-  adb install-multiple -r -g base.apk split1.apk split2.apk ...
-  -r = replace existing
-  -g = grant all permissions
-"""
-        self._show_popup("📖 Split APK Guide", guide)
 
     # ─── Real-time Network Monitor ───
     def _tab_net_monitor(self):
@@ -26369,150 +25718,6 @@ th{{background:#1a1a3a;color:#00ff88}}</style></head>
             messagebox.showerror("❌", str(e))
 
     # ─── Thermal Monitor ───
-    def _tab_thermal(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="🌡 Thermal")
-
-        tk.Label(frame, text="🌡 Thermal Monitor — per-zone temps + CPU throttling",
-                 bg=BG, fg=GREEN, font=FONT_BIG).pack(pady=(10,2))
-
-        ctrl = tk.Frame(frame, bg=BG3, pady=4); ctrl.pack(fill="x", padx=10, pady=4)
-        self.th_running = tk.BooleanVar(value=False)
-        tk.Checkbutton(ctrl, text="🔴 Auto-refresh (2s)", variable=self.th_running,
-                       bg=BG3, fg=GREEN, selectcolor=BG3, activebackground=BG3,
-                       font=FONT_B, command=lambda: self._th_tick()).pack(side="left", padx=4)
-        self._btn(ctrl, "🔄 Refresh",
-                  lambda: self._th_refresh(), "B.TButton").pack(side="left", padx=2)
-        self._btn(ctrl, "🏁 Stress test (10s)",
-                  lambda: self._th_stress(), "R.TButton").pack(side="left", padx=2)
-        self._btn(ctrl, "📋 Throttle status",
-                  lambda: self._th_throttle_status(), "Y.TButton").pack(side="left", padx=2)
-
-        # Summary card
-        sm = tk.Frame(frame, bg=PANEL,
-                      highlightbackground=ORANGE, highlightthickness=1,
-                      padx=10, pady=6)
-        sm.pack(fill="x", padx=10, pady=4)
-        self.th_summary = tk.StringVar(value="(refresh karo)")
-        tk.Label(sm, textvariable=self.th_summary,
-                 bg=PANEL, fg=ORANGE, font=("Consolas", 10, "bold"),
-                 anchor="w", justify="left").pack(fill="x")
-
-        # Thermal zones table
-        tk.Label(frame, text="🌡 Thermal Zones:",
-                 bg=BG, fg=BLUE, font=FONT_B).pack(anchor="w", padx=10, pady=(8,2))
-        zf, self.th_zones = self._make_tree(frame, ("Zone","Type","Temp","Status"),
-                                              (80, 240, 100, 200))
-        zf.pack(fill="both", expand=True, padx=10, pady=2)
-
-        # CPU cores table
-        tk.Label(frame, text="🔥 CPU Cores:",
-                 bg=BG, fg=BLUE, font=FONT_B).pack(anchor="w", padx=10, pady=(8,2))
-        cf, self.th_cpus = self._make_tree(frame, ("Core","Cur freq","Min/Max","Governor","Online"),
-                                             (60, 120, 160, 140, 80))
-        cf.pack(fill="both", expand=True, padx=10, pady=2)
-
-        # Live graph
-        self.th_canvas = tk.Canvas(frame, height=120, bg="#000005",
-                                    highlightthickness=1, highlightbackground=RED)
-        self.th_canvas.pack(fill="x", padx=10, pady=(4,8))
-        self._th_history = []  # max temp over time
-
-    def _th_tick(self):
-        if self.th_running.get():
-            self._th_refresh()
-            self.root.after(2000, self._th_tick)
-
-    def _th_refresh(self):
-        def _do():
-            # Thermal zones
-            out, _, _ = self._adb(["shell","for z in /sys/class/thermal/thermal_zone*; do echo \"$z|$(cat $z/type 2>/dev/null)|$(cat $z/temp 2>/dev/null)\"; done"], timeout=15)
-            zones = []
-            max_temp = 0
-            for line in (out or "").splitlines():
-                parts = line.strip().split("|")
-                if len(parts) != 3: continue
-                zname = os.path.basename(parts[0])
-                ztype = parts[1]
-                try:
-                    raw = int(parts[2])
-                    # Most zones report milli-celsius
-                    temp = raw / 1000 if raw > 1000 else raw
-                except: temp = 0
-                status = "🟢 Cool" if temp < 40 else ("🟡 Warm" if temp < 60 else ("🟠 Hot" if temp < 80 else "🔴 CRITICAL"))
-                zones.append((zname, ztype, f"{temp:.1f}°C", status))
-                if temp > max_temp: max_temp = temp
-            try: self.th_zones.delete(*self.th_zones.get_children())
-            except Exception: return
-            for z in zones: self.th_zones.insert("","end", values=z)
-            # CPU info
-            out2, _, _ = self._adb(["shell","for c in /sys/devices/system/cpu/cpu*/cpufreq; do echo \"$c|$(cat $c/scaling_cur_freq 2>/dev/null)|$(cat $c/scaling_min_freq 2>/dev/null)|$(cat $c/scaling_max_freq 2>/dev/null)|$(cat $c/scaling_governor 2>/dev/null)\"; done"], timeout=15)
-            cpus = []
-            for line in (out2 or "").splitlines():
-                parts = line.strip().split("|")
-                if len(parts) != 5: continue
-                core_path = parts[0]
-                core_id = core_path.split("/cpu")[1].split("/")[0] if "/cpu" in core_path else "?"
-                try:
-                    cur = int(parts[1])//1000; mn = int(parts[2])//1000; mx = int(parts[3])//1000
-                except:
-                    cur = mn = mx = 0
-                gov = parts[4]
-                cpus.append((core_id, f"{cur} MHz", f"{mn}-{mx}", gov, "✅"))
-            try: self.th_cpus.delete(*self.th_cpus.get_children())
-            except Exception: return
-            for c in cpus: self.th_cpus.insert("","end", values=c)
-            # Summary
-            avg_freq = sum(int(c[1].split()[0]) for c in cpus) / len(cpus) if cpus else 0
-            self.th_summary.set(
-                f"🌡 Max temp: {max_temp:.1f}°C   "
-                f"🔥 Avg CPU freq: {avg_freq:.0f} MHz   "
-                f"📊 {len(zones)} zones, {len(cpus)} cores")
-            self._th_history.append(max_temp)
-            if len(self._th_history) > 60: self._th_history.pop(0)
-            self._th_draw_graph()
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _th_draw_graph(self):
-        c = self.th_canvas
-        try: c.delete("all")
-        except Exception: return
-        if not self._th_history: return
-        w = c.winfo_width() or 800; h = 120
-        mx = max(self._th_history) * 1.2 or 100
-        # Threshold lines
-        for thresh, color, label in ((40, "#0a4", "warm"), (60, "#a80", "hot"), (80, "#a00", "critical")):
-            y = int(h - (thresh/mx) * (h-15))
-            c.create_line(0, y, w, y, fill=color, dash=(2,2))
-            c.create_text(w-50, y-6, anchor="w", text=f"{thresh}°C", fill=color, font=("Consolas",7))
-        # Temperature line
-        pts = []
-        for i, v in enumerate(self._th_history):
-            x = int(w * i / max(1, len(self._th_history)-1))
-            y = int(h - (v/mx) * (h-15))
-            pts += [x, y]
-        if len(pts) >= 4: c.create_line(*pts, fill=RED, width=2)
-        c.create_text(8, 8, anchor="w",
-                       text=f"🌡 max temp: {self._th_history[-1]:.1f}°C",
-                       fill=RED, font=("Consolas",9,"bold"))
-
-    def _th_stress(self):
-        if not messagebox.askyesno("🏁","Run 10s CPU stress test? Phone will heat up briefly."): return
-        def _do():
-            self._start_prog()
-            self._adb(["shell","timeout","10","sh","-c","for i in 1 2 3 4 5 6 7 8; do (while :; do :; done) & done; wait"], timeout=15)
-            self._stop_prog()
-            self._th_refresh()
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _th_throttle_status(self):
-        def _do():
-            out, _, _ = self._adb(["shell","cat","/sys/devices/system/cpu/cpu0/thermal_throttle/*","2>/dev/null"], timeout=10)
-            out2, _, _ = self._adb(["shell","dumpsys","thermalservice","|","head","-50"], timeout=10)
-            self._show_popup("📋 Throttle status",
-                              (out or "(no kernel throttle stats)\n\n") + "\n=== thermalservice ===\n" + (out2 or "(empty)"))
-        threading.Thread(target=_do, daemon=True).start()
-
     # ─── Phone Cam + Mic as PC peripheral ───
     def _tab_cam_mic_pc(self):
         frame = ttk.Frame(self.nb, style="Dark.TFrame")
