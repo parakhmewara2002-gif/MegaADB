@@ -41,7 +41,7 @@ modular package layout.
     │   ├── __init__.py
     │   └── usb_db.py           ← USB VID:PID database
     ├── ui/                     ← (stub for Phase 2C widget helpers)
-    └── tabs/                   ← 83 extracted tab mixin classes
+    └── tabs/                   ← 87 extracted tab mixin classes
         ├── _base.py            ← TabMixinBase marker class
         ├── tutorial.py
         ├── display_lab.py
@@ -89,7 +89,7 @@ fallbacks). This means edits to either location won't break the other.
 | Features (47 tabs) | ✅ done | 100% |
 | Phase 1 — Hygiene (git/license/docs/logging) | ✅ done | 100% |
 | Phase 2A — Foundation extract (6 modules) | ✅ done | 100% |
-| **Phase 2B — Tab mixin extraction** | 🔄 in progress | **83 / 91 (91%)** |
+| **Phase 2B — Tab mixin extraction** | 🔄 in progress | **87 / 91 (96%)** |
 | Phase 2C — Helper extract (`_btn`, `_log_widget`, `_adb`) | ⏳ pending | 0% |
 | Phase 3 — Tests + CI (pytest + GitHub Actions) | ⏳ pending | 0% |
 | Phase 4 — Distribution (.exe / .deb / installer) | ⏳ pending | 0% |
@@ -190,5 +190,5 @@ Other types: `chore` (docs/build/deps), `feat` (new functionality),
 
 ---
 
-**Last session ended at**: 83 tabs extracted (Batch A-K2 complete). K3 + K4 remain (8 tabs).
+**Last session ended at**: 87 tabs extracted (Batch A-K3 complete). Only K4 remains (4 tabs incl. phone_repair mega).
 **Last updated**: 2026-05-24.
