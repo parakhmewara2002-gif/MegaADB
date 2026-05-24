@@ -67,6 +67,10 @@ class AppsTabMixin(TabMixinBase):
             ("📋 App Info", self._show_app_info, "TButton"),
             ("🔄 Kill All BG", self._kill_background, "R.TButton"),
             ("🧹 Debloat Tool", self._open_debloater, "P.TButton"),
+            ("📋 Permissions", self._show_app_permissions, "TButton"),
+            ("🔋 Battery Use", self._show_app_battery, "TButton"),
+            ("📶 Data Use", self._show_app_data, "TButton"),
+            ("📦 Bulk Extract", self._bulk_extract_apks, "G.TButton"),
         ]:
             self._btn(ab, txt, cmd, sty).pack(side="left", padx=2)
         self.app_count_var = tk.StringVar(value="0 apps")
@@ -224,6 +228,73 @@ class AppsTabMixin(TabMixinBase):
         if messagebox.askyesno("Confirm","Kill all background apps?"):
             self._shell("am kill-all")
             messagebox.showinfo("✅","Background apps killed!")
+
+    def _show_app_permissions(self):
+        pkg = self._get_sel_pkg()
+        if not pkg: return
+        def _do():
+            out,_,_ = self._shell(f"dumpsys package {pkg} | grep -E 'permission|Permission' | grep -v 'declared|requested' | head -60")
+            perms,_,_ = self._shell(f"pm list permissions -g -u 2>/dev/null | head -40")
+            granted,_,_ = self._shell(f"dumpsys package {pkg} | grep 'granted=true' | head -40")
+            result = f"=== Permissions for {pkg} ===\n\nGRANTED:\n{granted or '(none)'}\n\nALL DECLARED:\n{out or '(none)'}"
+            self.root.after(0, lambda: self._show_popup(f"📋 {pkg} Permissions", result))
+        import threading; threading.Thread(target=_do, daemon=True).start()
+
+    def _show_app_battery(self):
+        pkg = self._get_sel_pkg()
+        if not pkg: return
+        def _do():
+            out,_,_ = self._shell(f"dumpsys batterystats --charged {pkg} 2>/dev/null | head -80")
+            if not out or len(out.strip()) < 10:
+                out,_,_ = self._shell(f"dumpsys batterystats | grep -A 5 '{pkg}' | head -40")
+            usage,_,_ = self._shell(f"dumpsys battery | grep -i '{pkg}' | head -10")
+            result = f"=== Battery Usage: {pkg} ===\n\n{out or '(no data — try after some usage)'}\n\n{usage}"
+            self.root.after(0, lambda: self._show_popup(f"🔋 {pkg} Battery", result))
+        import threading; threading.Thread(target=_do, daemon=True).start()
+
+    def _show_app_data(self):
+        pkg = self._get_sel_pkg()
+        if not pkg: return
+        def _do():
+            uid_out,_,_ = self._shell(f"dumpsys package {pkg} | grep 'userId=' | head -3")
+            uid = ""
+            for ln in uid_out.splitlines():
+                if "userId=" in ln:
+                    uid = ln.strip().split("userId=")[-1].split()[0]
+                    break
+            if uid:
+                net,_,_ = self._shell(f"dumpsys netstats | grep -A 10 'uid={uid}' | head -30")
+            else:
+                net,_,_ = self._shell(f"dumpsys netstats | grep -A 5 '{pkg}' | head -30")
+            result = f"=== Data Usage: {pkg} (uid={uid or '?'}) ===\n\n{net or '(no data available)'}\n\nTip: More accurate data in Settings → Data Usage."
+            self.root.after(0, lambda: self._show_popup(f"📶 {pkg} Data", result))
+        import threading; threading.Thread(target=_do, daemon=True).start()
+
+    def _bulk_extract_apks(self):
+        dest = filedialog.askdirectory(title="Save all APKs to folder:")
+        if not dest: return
+        def _do():
+            self._start_prog()
+            self._setstatus("Loading package list for bulk extract…")
+            out,_,_ = self._shell("pm list packages -3 2>/dev/null")
+            pkgs = [l.replace("package:","").strip() for l in out.splitlines() if l.startswith("package:")]
+            self._setstatus(f"Extracting {len(pkgs)} APKs…")
+            ok = 0; fail = 0
+            for p in pkgs:
+                path_out,_,_ = self._shell(f"pm path {p} 2>/dev/null")
+                for ln in path_out.splitlines():
+                    if ln.startswith("package:"):
+                        apk = ln.replace("package:","").strip()
+                        r,_,_ = self._adb(["pull", apk, os.path.join(dest, f"{p}.apk")], timeout=60)
+                        if "error" not in r.lower():
+                            ok += 1
+                        else:
+                            fail += 1
+                        break
+            self._stop_prog()
+            self.root.after(0, lambda: messagebox.showinfo("✅ Bulk Extract Done",
+                f"Extracted: {ok} APKs\nFailed: {fail}\nSaved to: {dest}"))
+        import threading; threading.Thread(target=_do, daemon=True).start()
 
     def _open_debloater(self):  # noqa: C901  (intentionally large method)
         """Fully-featured Android Debloater — 200+ packages, Treeview with status/risk, backup, log panel."""
@@ -497,6 +568,185 @@ class AppsTabMixin(TabMixinBase):
                 ("com.cleanmaster.mguard_cn",                    "SAFE"),
                 ("com.phoenix.browser",                          "SAFE"),
             ],
+            "Nokia/HMD Bloat": [
+                ("com.hmdglobal.app.myphone",                    "SAFE"),
+                ("com.hmdglobal.app.helpandsupport",             "SAFE"),
+                ("com.hmdglobal.app.setup",                      "CAUTION"),
+                ("com.hmdglobal.evenwell.powersaver",            "CAUTION"),
+                ("com.hmdglobal.evenwell.batteryguardian",       "CAUTION"),
+                ("com.hmdglobal.app.nokia.camera",               "SAFE"),
+                ("com.withings.health",                          "SAFE"),
+                ("com.nokia.healthcare",                         "SAFE"),
+                ("com.hmd.android.hmdcare",                      "SAFE"),
+                ("com.hmdglobal.cods",                           "SAFE"),
+                ("com.hmdglobal.fota",                           "SAFE"),
+                ("com.hmdglobal.updater",                        "SAFE"),
+            ],
+            "Motorola/Lenovo Bloat": [
+                ("com.motorola.actions",                         "SAFE"),
+                ("com.motorola.display",                         "SAFE"),
+                ("com.motorola.motocare",                        "SAFE"),
+                ("com.motorola.motosignature.app",               "SAFE"),
+                ("com.motorola.launcher3",                       "CAUTION"),
+                ("com.motorola.myaccount",                       "SAFE"),
+                ("com.motorola.targetnotif",                     "SAFE"),
+                ("com.motorola.ccc",                             "SAFE"),
+                ("com.motorola.demo",                            "SAFE"),
+                ("com.motorola.helpme",                          "SAFE"),
+                ("com.motorola.mods.service",                    "CAUTION"),
+                ("com.lenovo.anyshare.gps",                      "SAFE"),
+                ("com.lenovo.lsf.jumper",                        "SAFE"),
+                ("com.lenovo.smartsetting",                      "SAFE"),
+                ("com.lenovo.systemui.pushad",                   "SAFE"),
+                ("com.lenovo.id",                                "SAFE"),
+            ],
+            "Asus/ROG Bloat": [
+                ("com.asus.mobilemanager",                       "SAFE"),
+                ("com.asus.launcher",                            "CAUTION"),
+                ("com.asus.arcore",                              "SAFE"),
+                ("com.asus.webstorage",                          "SAFE"),
+                ("com.asus.zentalk",                             "SAFE"),
+                ("com.asus.zeniverse",                           "SAFE"),
+                ("com.asus.linktonephoneapp",                    "SAFE"),
+                ("com.asus.rogaudiovideo",                       "SAFE"),
+                ("com.asus.rog.gamegenie",                       "SAFE"),
+                ("com.asus.rog.armoury",                         "SAFE"),
+                ("com.asus.rog.airkey",                          "SAFE"),
+                ("com.asus.rog.scenario",                        "SAFE"),
+                ("com.asus.systemapp.zenimoji",                  "SAFE"),
+                ("com.asus.app.filter",                          "SAFE"),
+                ("com.asus.rclocale",                            "CAUTION"),
+            ],
+            "Sony Xperia Bloat": [
+                ("com.sony.xperialounge",                        "SAFE"),
+                ("com.sonyericsson.playmemories",                "SAFE"),
+                ("com.sonyericsson.transfer",                     "SAFE"),
+                ("com.sonyericsson.android.socialife",           "SAFE"),
+                ("com.sonymobile.androidapp.myxperia",           "SAFE"),
+                ("com.sonymobile.coverdesigner",                 "SAFE"),
+                ("com.sonymobile.sketch",                        "SAFE"),
+                ("com.sonymobile.theme.provider",                "SAFE"),
+                ("com.sonymobile.lifelog",                       "SAFE"),
+                ("com.sonymobile.supportinfo",                   "SAFE"),
+                ("com.sonymobile.cameraaddon.ar",                "SAFE"),
+                ("com.sonymobile.xperiaidverification",          "SAFE"),
+            ],
+            "ZTE/Nubia Bloat": [
+                ("com.zte.nubia.cloud",                          "SAFE"),
+                ("com.zte.nubia.market",                         "SAFE"),
+                ("com.zte.nubia.browser",                        "SAFE"),
+                ("com.zte.nubia.weather",                        "SAFE"),
+                ("com.zte.nubia.themecenter",                    "SAFE"),
+                ("com.nubia.gamespace",                          "SAFE"),
+                ("com.nubia.redmagic.gamecenter",                "SAFE"),
+                ("com.nubia.camera",                             "SAFE"),
+                ("com.zte.market",                               "SAFE"),
+                ("com.zte.zdm",                                  "SAFE"),
+            ],
+            "Poco/Redmi Extra": [
+                ("com.poco.poco",                                "SAFE"),
+                ("com.poco.service",                             "SAFE"),
+                ("com.poco.getapps",                             "SAFE"),
+                ("com.xiaomi.midrop",                            "SAFE"),
+                ("com.redmi.note",                               "SAFE"),
+                ("com.xiaomi.market",                            "SAFE"),
+                ("com.xiaomi.joyose",                            "SAFE"),
+                ("com.xiaomi.ab",                                "CAUTION"),
+                ("com.xiaomi.mirecycle",                         "SAFE"),
+                ("com.xiaomi.miai",                              "SAFE"),
+                ("com.xiaomi.scanner",                           "SAFE"),
+            ],
+            "iQOO/Vivo Extra": [
+                ("com.vivo.game.gamecenter",                     "SAFE"),
+                ("com.vivo.appstore",                            "SAFE"),
+                ("com.vivo.vivopay",                             "CAUTION"),
+                ("com.vivo.browser",                             "SAFE"),
+                ("com.vivo.music",                               "SAFE"),
+                ("com.vivo.assistant",                           "SAFE"),
+                ("com.vivo.cloud",                               "SAFE"),
+                ("com.vivo.aiassist",                            "SAFE"),
+                ("com.iqoo.antivirus",                           "SAFE"),
+                ("com.iqoo.engineermode",                        "CAUTION"),
+                ("com.iqoo.gamecube",                            "SAFE"),
+                ("com.iqoo.phonemanager",                        "SAFE"),
+                ("com.vivo.securepay",                           "CAUTION"),
+                ("com.vivo.easyshare",                           "SAFE"),
+            ],
+            "Meizu/Flyme Bloat": [
+                ("com.meizu.cloud",                              "SAFE"),
+                ("com.meizu.browser",                            "SAFE"),
+                ("com.meizu.media.music",                        "SAFE"),
+                ("com.meizu.media.video",                        "SAFE"),
+                ("com.meizu.flyme.pay",                          "CAUTION"),
+                ("com.meizu.flyme.gameplatform",                 "SAFE"),
+                ("com.meizu.flyme.launcher",                     "CAUTION"),
+                ("com.meizu.findmyphone",                        "SAFE"),
+                ("com.meizu.account",                            "CAUTION"),
+                ("com.meizu.aura",                               "SAFE"),
+            ],
+            "Facebook/Meta Full": [
+                ("com.facebook.katana",                          "SAFE"),
+                ("com.facebook.orca",                            "SAFE"),
+                ("com.facebook.lite",                            "SAFE"),
+                ("com.facebook.mlite",                           "SAFE"),
+                ("com.facebook.appmanager",                      "SAFE"),
+                ("com.facebook.services",                        "SAFE"),
+                ("com.facebook.system",                          "SAFE"),
+                ("com.instagram.android",                        "SAFE"),
+                ("com.whatsapp.w4b",                             "SAFE"),
+                ("com.facebook.work",                            "SAFE"),
+                ("com.facebook.marketplace",                     "SAFE"),
+                ("com.facebook.gaming",                          "SAFE"),
+            ],
+            "India Carrier Bloat": [
+                ("com.jio.myjio",                                "SAFE"),
+                ("com.jio.media.jiocinema",                      "SAFE"),
+                ("com.jio.jiomusic",                             "SAFE"),
+                ("com.jio.jiogames",                             "SAFE"),
+                ("com.jio.join",                                 "SAFE"),
+                ("com.jio.jiomeet",                              "SAFE"),
+                ("com.jio.nxtgen",                               "SAFE"),
+                ("com.jio.jiocloudcall",                         "SAFE"),
+                ("com.airtel.android.myairtel",                  "SAFE"),
+                ("com.airtel.android.airtelplay",                "SAFE"),
+                ("com.airtel.android.airtelthanks",              "SAFE"),
+                ("com.vodafone.myvodafone",                      "SAFE"),
+                ("com.vodafone.idea.myvi",                       "SAFE"),
+                ("com.bssnl.mServiceApp",                        "SAFE"),
+            ],
+            "US Carrier Bloat": [
+                ("com.tmobile.pr.mytmobile",                     "SAFE"),
+                ("com.tmobile.tv.tablet",                        "SAFE"),
+                ("com.tmobile.pr.adapt",                         "CAUTION"),
+                ("com.verizon.mips.services",                    "CAUTION"),
+                ("com.verizon.obdm_permissions",                 "SAFE"),
+                ("com.verizon.vzwavs",                           "SAFE"),
+                ("com.att.mobile.android.preinstall",            "SAFE"),
+                ("com.att.callprotect",                          "SAFE"),
+                ("com.att.wificalling",                          "SAFE"),
+                ("com.sprint.ms.smf.services",                   "CAUTION"),
+            ],
+            "Adware/Preinstalled Apps": [
+                ("com.zhiliaoapp.musically",                     "SAFE"),
+                ("com.ss.android.ugc.trill",                     "SAFE"),
+                ("com.spotify.music",                            "SAFE"),
+                ("com.netflix.mediaclient",                      "SAFE"),
+                ("com.netflix.partner.activation",               "SAFE"),
+                ("com.booking",                                  "SAFE"),
+                ("com.alibaba.aliexpresshd",                     "SAFE"),
+                ("com.snapchat.android",                         "SAFE"),
+                ("com.linkedin.android",                         "SAFE"),
+                ("com.microsoft.bing",                           "SAFE"),
+                ("com.opera.browser",                            "SAFE"),
+                ("com.opera.mini.native",                        "SAFE"),
+                ("com.UCMobile.intl",                            "SAFE"),
+                ("com.truecaller",                               "CAUTION"),
+                ("com.shareit.lite",                             "SAFE"),
+                ("com.lenovo.anyshare.lite",                     "SAFE"),
+                ("com.apus.launcher",                            "SAFE"),
+                ("com.cleanmaster.mguard",                       "SAFE"),
+                ("mobi.mgeek.tunnybrowser",                      "SAFE"),
+            ],
         }
 
         # Flat list: (pkg, category, risk)
@@ -659,6 +909,61 @@ class AppsTabMixin(TabMixinBase):
 
         self._btn(fb, "🔄 Scan Device", _scan_device, "B.TButton").pack(side="left", padx=(10, 2))
 
+        # ── Auto-Detect Brand button ──────────────────────────────────────────────
+        def _auto_detect_brand():
+            def _do():
+                out, _, _ = self._shell("getprop ro.product.manufacturer 2>/dev/null")
+                brand = out.strip().lower()
+                mapping = {
+                    "samsung": "Samsung Bloat", "google": "Google Bloat",
+                    "xiaomi": "Xiaomi/MIUI Bloat", "redmi": "Xiaomi/MIUI Bloat",
+                    "poco": "Poco/Redmi Extra", "oneplus": "OnePlus/OxygenOS",
+                    "realme": "Realme/ColorOS", "oppo": "Oppo Bloat",
+                    "vivo": "iQOO/Vivo Extra", "iqoo": "iQOO/Vivo Extra",
+                    "huawei": "Huawei/EMUI", "honor": "Huawei/EMUI",
+                    "tecno": "Tecno/HIOS Bloat", "infinix": "Tecno/HIOS Bloat",
+                    "motorola": "Motorola/Lenovo Bloat", "lenovo": "Motorola/Lenovo Bloat",
+                    "asus": "Asus/ROG Bloat", "sony": "Sony Xperia Bloat",
+                    "nokia": "Nokia/HMD Bloat", "zte": "ZTE/Nubia Bloat",
+                    "nubia": "ZTE/Nubia Bloat", "meizu": "Meizu/Flyme Bloat",
+                }
+                matched = next((v for k, v in mapping.items() if k in brand), None)
+                def _ui():
+                    if matched and matched in cats:
+                        _dbl_cat.set(matched)
+                        _populate_tree()
+                        _log_append(f"Brand detected: {out.strip()} -> {matched}\n")
+                    else:
+                        _log_append(f"Brand '{out.strip()}' not matched — showing All\n")
+                win.after(0, _ui)
+            _t.Thread(target=_do, daemon=True).start()
+        self._btn(fb, "🔍 Auto-Detect Brand", _auto_detect_brand, "B.TButton").pack(side="left", padx=6)
+
+        # ── Quick Profiles row ────────────────────────────────────────────────────
+        prof_frame = tk.Frame(win, bg="#0a0a18", pady=3)
+        prof_frame.pack(fill="x", padx=8)
+        tk.Label(prof_frame, text="Quick Profiles:", bg="#0a0a18", fg=SUBTEXT, font=FONT_SM).pack(side="left", padx=6)
+
+        def _apply_profile(brand_cat):
+            _dbl_cat.set(brand_cat)
+            _populate_tree()
+            win.after(100, lambda: [
+                tv.selection_add(iid)
+                for iid in tv.get_children()
+                if tv.set(iid, "Risk") == "SAFE"
+            ])
+
+        profiles = [
+            ("Samsung Minimal", "Samsung Bloat"),
+            ("MIUI Clean",      "Xiaomi/MIUI Bloat"),
+            ("Tecno Clean",     "Tecno/HIOS Bloat"),
+            ("Google Minimal",  "Google Bloat"),
+            ("No Adware",       "Adware/Preinstalled Apps"),
+            ("No Facebook",     "Facebook/Meta Full"),
+        ]
+        for label, cat in profiles:
+            self._btn(prof_frame, label, lambda c=cat: _apply_profile(c), "TButton").pack(side="left", padx=2)
+
         # ── Check Status button ───────────────────────────────────────────────────
         def _check_status():
             sels = tv.selection()
@@ -777,10 +1082,21 @@ class AppsTabMixin(TabMixinBase):
                 else:
                     _log_append("Warning: could not write restore script.\n")
 
+            # Offer ADB backup
+            do_backup = messagebox.askyesno("💾 Backup first?",
+                f"Create ADB backup of {len(pkgs)} package(s) before {action}?\n(Recommended — allows restore later)",
+                parent=win)
+            backup_dir = None
+            if do_backup:
+                backup_dir = filedialog.askdirectory(title="Save backups to folder", parent=win)
+
             def _do():
                 self._start_prog()
                 ok_count = err_count = 0
                 for p in pkgs:
+                    if backup_dir:
+                        self._adb(["backup", "-apk", "-f",
+                                   os.path.join(backup_dir, f"{p}.ab"), p], timeout=60)
                     if action == "Disable":
                         out, _, _ = self._shell(f"pm disable-user --user 0 {p} 2>&1")
                     elif action == "Uninstall (user)":
