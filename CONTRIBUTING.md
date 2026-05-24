@@ -1,7 +1,7 @@
 # Contributing to MegaADB
 
 Thanks for thinking about contributing! MegaADB is an open-source Android
-device-management toolkit built by [UGGAMER](https://github.com/uggamer)
+device-management toolkit built by [UGGAMER](https://github.com/Tecno2P)
 and the community. This guide covers how to file good bug reports, what
 contributions are welcome, and how the codebase is laid out so you can
 find your way around quickly.
@@ -10,8 +10,8 @@ find your way around quickly.
 
 | Kind of help | Where it goes |
 |---|---|
-| 🐛 Bug report | [Issues](https://github.com/uggamer/megaadb/issues/new?template=bug_report.yml) |
-| 💡 Feature idea | [Issues](https://github.com/uggamer/megaadb/issues/new?template=feature_request.yml) |
+| 🐛 Bug report | [Issues](https://github.com/Tecno2P/megaadb/issues/new?template=bug_report.yml) |
+| 💡 Feature idea | [Issues](https://github.com/Tecno2P/megaadb/issues/new?template=feature_request.yml) |
 | 🔧 Patch / Pull Request | See "Sending a PR" below |
 | 📚 Docs / translations | PR to `README.md`, `docs/`, or a new `README.<lang>.md` |
 | 🧪 Device testing | Comment on issues you have repro hardware for |
@@ -54,7 +54,7 @@ the ImportError fallback stub, and the bases tuple.
 ## Local setup
 
 ```bash
-git clone https://github.com/uggamer/megaadb
+git clone https://github.com/Tecno2P/megaadb
 cd megaadb
 
 # install runtime + dev deps

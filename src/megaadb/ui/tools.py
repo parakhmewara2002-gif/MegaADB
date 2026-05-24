@@ -845,7 +845,7 @@ class UtilToolsMixin:
         """Background update check — compares APP_VERSION_NUM against GitHub latest tag."""
         try:
             import urllib.request, json as _j
-            url = "https://api.github.com/repos/uggamer/megaadb/releases/latest"
+            url = "https://api.github.com/repos/Tecno2P/megaadb/releases/latest"
             req = urllib.request.Request(url, headers={"User-Agent": "MegaADB-UpdateChecker/7.0"})
             with urllib.request.urlopen(req, timeout=8) as r:
                 data = _j.loads(r.read().decode())
@@ -864,7 +864,7 @@ class UtilToolsMixin:
                         parent=self.root
                     ):
                         import webbrowser
-                        webbrowser.open(data.get("html_url", "https://github.com/uggamer/megaadb/releases"))
+                        webbrowser.open(data.get("html_url", "https://github.com/Tecno2P/megaadb/releases"))
                 self.root.after(0, _notify)
         except Exception:
             pass  # silent — update check is best-effort

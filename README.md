@@ -7,15 +7,15 @@
 <p align="center">
   <strong>Universal Android device management toolkit</strong><br>
   91 tabs · Windows · Linux · macOS · MIT licensed<br>
-  <a href="https://uggamer.github.io/megaadb/">🌐 Landing page</a> ·
-  <a href="https://github.com/uggamer/megaadb/releases/latest">⬇ Download</a> ·
+  <a href="https://Tecno2P.github.io/megaadb/">🌐 Landing page</a> ·
+  <a href="https://github.com/Tecno2P/megaadb/releases/latest">⬇ Download</a> ·
   <a href="CHANGELOG.md">📜 Changelog</a> ·
   <a href="CONTRIBUTING.md">🤝 Contribute</a>
 </p>
 
 > **All-in-one Android device management toolkit** — 91 tabs covering everything from basic ADB to advanced forensics, firmware flashing, antivirus scanning, and AI-powered diagnostics.
 
-[![CI](https://github.com/uggamer/megaadb/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/uggamer/megaadb/actions/workflows/ci.yml)
+[![CI](https://github.com/Tecno2P/megaadb/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/Tecno2P/megaadb/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)]()
@@ -28,7 +28,7 @@
 
 ### Option A — Pre-built binary (no Python needed)
 
-Grab the latest release from **[Releases](https://github.com/uggamer/megaadb/releases)** and pick the file for your OS:
+Grab the latest release from **[Releases](https://github.com/Tecno2P/megaadb/releases)** and pick the file for your OS:
 
 | Platform | File | How to run |
 |---|---|---|
@@ -39,7 +39,7 @@ Grab the latest release from **[Releases](https://github.com/uggamer/megaadb/rel
 ### Option B — From source (any platform)
 
 ```bash
-git clone https://github.com/uggamer/megaadb
+git clone https://github.com/Tecno2P/megaadb
 cd megaadb
 pip install -r requirements.txt
 python MegaADB_V7_ULTRA_PRO.py
@@ -234,7 +234,7 @@ Or call the helper directly: `python build_helper.py MyName` — it generates a 
 
 ### Linux
 ```bash
-git clone https://github.com/uggamer/megaadb
+git clone https://github.com/Tecno2P/megaadb
 cd megaadb
 pip install -r requirements.txt
 python3 MegaADB_V7_ULTRA_PRO.py
@@ -242,7 +242,7 @@ python3 MegaADB_V7_ULTRA_PRO.py
 
 ### Windows
 ```cmd
-git clone https://github.com/uggamer/megaadb
+git clone https://github.com/Tecno2P/megaadb
 cd megaadb
 pip install -r requirements.txt
 python MegaADB_V7_ULTRA_PRO.py
@@ -252,7 +252,7 @@ Or simply double-click `Run_MegaADB_V7_ULTRA.bat`
 
 ### macOS
 ```bash
-git clone https://github.com/uggamer/megaadb
+git clone https://github.com/Tecno2P/megaadb
 cd megaadb
 pip3 install -r requirements.txt
 python3 MegaADB_V7_ULTRA_PRO.py
@@ -321,5 +321,5 @@ Powered by these excellent open-source tools:
 
 ## 📞 Support / contact
 
-- GitHub Issues: https://github.com/uggamer/megaadb/issues
-- Wiki: https://github.com/uggamer/megaadb/wiki
+- GitHub Issues: https://github.com/Tecno2P/megaadb/issues
+- Wiki: https://github.com/Tecno2P/megaadb/wiki

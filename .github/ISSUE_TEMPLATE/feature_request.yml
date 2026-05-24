@@ -6,9 +6,9 @@ body:
     attributes:
       value: |
         Thanks for the idea! Before filing, please check:
-          - [Open feature requests](https://github.com/uggamer/megaadb/issues?q=is%3Aissue+label%3Aenhancement)
-          - [CHANGELOG.md](https://github.com/uggamer/megaadb/blob/main/CHANGELOG.md) — your feature may have shipped already
-          - The "What we won't accept" section in [CONTRIBUTING.md](https://github.com/uggamer/megaadb/blob/main/CONTRIBUTING.md) — tracking / stalkerware / unconsented surveillance are hard nos.
+          - [Open feature requests](https://github.com/Tecno2P/megaadb/issues?q=is%3Aissue+label%3Aenhancement)
+          - [CHANGELOG.md](https://github.com/Tecno2P/megaadb/blob/main/CHANGELOG.md) — your feature may have shipped already
+          - The "What we won't accept" section in [CONTRIBUTING.md](https://github.com/Tecno2P/megaadb/blob/main/CONTRIBUTING.md) — tracking / stalkerware / unconsented surveillance are hard nos.
 
   - type: dropdown
     id: kind

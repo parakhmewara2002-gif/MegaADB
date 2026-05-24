@@ -9,9 +9,9 @@ body:
         helps us reproduce the issue 10× faster.
 
         **Before submitting:**
-          - Search [open issues](https://github.com/uggamer/megaadb/issues?q=is%3Aissue) — your problem may already be tracked.
+          - Search [open issues](https://github.com/Tecno2P/megaadb/issues?q=is%3Aissue) — your problem may already be tracked.
           - Try the latest release. We only support the most recent tag.
-          - For security issues use [SECURITY.md](https://github.com/uggamer/megaadb/blob/main/SECURITY.md), not this template.
+          - For security issues use [SECURITY.md](https://github.com/Tecno2P/megaadb/blob/main/SECURITY.md), not this template.
 
   - type: input
     id: version

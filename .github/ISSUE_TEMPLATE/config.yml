@@ -1,11 +1,11 @@
 blank_issues_enabled: false
 contact_links:
   - name: 🔒 Security vulnerability
-    url: https://github.com/uggamer/megaadb/security/advisories/new
+    url: https://github.com/Tecno2P/megaadb/security/advisories/new
     about: Please report security issues privately via Security Advisories. See SECURITY.md for details.
   - name: 💬 Question / help
-    url: https://github.com/uggamer/megaadb/discussions
+    url: https://github.com/Tecno2P/megaadb/discussions
     about: For usage questions and general discussion. The issue tracker is for bugs and feature requests only.
   - name: 📚 Documentation
-    url: https://github.com/uggamer/megaadb/blob/main/README.md
+    url: https://github.com/Tecno2P/megaadb/blob/main/README.md
     about: Check the README for install, build, and usage notes.

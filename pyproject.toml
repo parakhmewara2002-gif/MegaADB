@@ -59,10 +59,10 @@ all = [
 megaadb = "megaadb.__main__:main"
 
 [project.urls]
-Homepage = "https://github.com/uggamer/megaadb"
-Issues = "https://github.com/uggamer/megaadb/issues"
-Documentation = "https://github.com/uggamer/megaadb/wiki"
-Changelog = "https://github.com/uggamer/megaadb/blob/main/CHANGELOG.md"
+Homepage = "https://github.com/Tecno2P/megaadb"
+Issues = "https://github.com/Tecno2P/megaadb/issues"
+Documentation = "https://github.com/Tecno2P/megaadb/wiki"
+Changelog = "https://github.com/Tecno2P/megaadb/blob/main/CHANGELOG.md"
 
 [tool.setuptools]
 # Phase 2A: extracted foundation modules into src/megaadb/.
