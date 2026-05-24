@@ -12,12 +12,12 @@
 | | Count | Notes |
 |---|---|---|
 | **Total tabs** in original app | 91 (47 baseline + 44 added in v7.1-v7.17) | |
-| **Extracted to package** | 38 | `src/megaadb/tabs/*.py` |
-| **Remaining in main file** | **53** | Mixed batch |
-| **Main file lines** | 23,146 (was 28,164) | |
+| **Extracted to package** | 43 | `src/megaadb/tabs/*.py` |
+| **Remaining in main file** | **48** | Mixed batch |
+| **Main file lines** | 22,172 (was 28,164) | |
 
 ```
-Progress: ████████████         42% of total tabs extracted
+Progress: █████████████        47% of total tabs extracted
 ```
 
 ---
@@ -152,16 +152,17 @@ git commit -m "refactor(phase-2B): extract <name> tab (<NEW_COUNT> of 91 — <PC
 
 ## 📋 Remaining 68 tabs (alphabetical)
 
-### Already extracted ✅ (38 tabs in `src/megaadb/tabs/`)
-automation, apk_builder, apk_re, autofix_center, backup_pro,
+### Already extracted ✅ (43 tabs in `src/megaadb/tabs/`)
+app_locker, automation, apk_builder, apk_re, autofix_center, backup_pro,
 backup_restore, battery, battery_lab, bridge, camera_pro, cmd_history,
-dashboard, device_farm, device_info, display, display_lab, game_booster,
-magisk_patcher, malware_scanner, mini_tools, multi_device,
-multi_transfer, network, notes, notif_history, performance,
-phone_servers, profiler, scrcpy_pro, security, sms_contacts, split_apk,
-stalkerware, thermal, tutorial, tv_watch_iot, webhook, wifi_connect
+dashboard, device_farm, device_info, display, display_lab, exe_builder,
+game_booster, live_monitor, magisk_patcher, malware_scanner, mini_tools,
+multi_device, multi_transfer, network, notes, notif_history,
+performance, permission_manager, phone_servers, photo_transfer,
+profiler, scrcpy_pro, security, sms_contacts, split_apk, stalkerware,
+thermal, tutorial, tv_watch_iot, webhook, wifi_connect
 
-### Remaining ⏳ (53 tabs)
+### Remaining ⏳ (48 tabs)
 
 #### Original baseline (44 tabs from v7.0 — mostly small-medium, 50-200 lines each)
 
@@ -176,17 +177,13 @@ bulk_apk          — Mass APK installer
 crash_analyzer    — App crash debugger + AI
 device_cloner     — Device cloner tab
 driver_install    — USB driver installer guide
-exe_builder       — PyInstaller builder
 file_explorer     — Basic file explorer (the original — Files tab)
 health_center     — System health overview
 k3_ai             — Built-in Claude chat (large — 700+ lines, complex)
-live_monitor      — Real-time stats
 logcat            — Live logs viewer
 macro_recorder    — Touch macro record/replay
 pdf_reports       — Generate reports
-permission_manager — Permission audit
 phone_repair      — Repair toolkit (large — 3000+ lines, has many submodules)
-photo_transfer    — Photo transfer
 rom_flash         — Custom ROM flash helper
 root_tools        — Root tools (sub-tabbed)
 screen_mirror     — Screen mirror (original — scrcpy launcher)
@@ -241,8 +238,8 @@ Start with **small + simple** tabs to build momentum, then tackle big complex on
 ### Batch C (5 medium): ~900 lines ✅ DONE
 ~~backup_restore, wifi_connect, sms_contacts, cmd_history, malware_scanner~~
 
-### Batch D (5 medium): ~1100 lines
-permission_manager, app_locker, exe_builder, live_monitor, photo_transfer
+### Batch D (5 medium): ~1100 lines ✅ DONE
+~~permission_manager, app_locker, exe_builder, live_monitor, photo_transfer~~
 
 ### Batch E (5 medium): ~1200 lines
 pdf_reports, auto_backup, crash_analyzer, sms_backup_pro, web_remote
@@ -377,5 +374,5 @@ file becomes a thin entry point (~200 lines).
 
 ---
 
-**Last updated**: 2026-05-24 — after 9 commits, 38 tabs extracted.
-**Latest commit**: `refactor(phase-2B): extract Batch C — 5 more tabs (38 of 91 — 42%)`
+**Last updated**: 2026-05-24 — after 10 commits, 43 tabs extracted.
+**Latest commit**: `refactor(phase-2B): extract Batch D + fix C imports (43 of 91 — 47%)`
