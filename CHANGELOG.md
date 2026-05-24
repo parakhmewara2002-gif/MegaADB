@@ -8,6 +8,36 @@ Versioning follows [SemVer](https://semver.org/).
 
 Nothing yet.
 
+## [7.18.2] - 2026-05-24 — Sidebar layout + performance pass
+
+The horizontal `ttk.Notebook` with 91 tabs was both visually cluttered
+(5–7 rows of text-heavy tabs wrapping) and slow (Notebook recomputes
+the layout of every tab strip entry on every resize / tab switch).
+
+### Changed
+- **Sidebar layout** (`src/megaadb/ui/sidebar.py` → `SidebarNotebook`)
+  is now the default tab container. Drop-in replacement for
+  `ttk.Notebook` — same `.add()` / `.select()` / `.tabs()` / `.bind()`
+  API, so the 91 existing tab mixin methods keep working unchanged.
+  Visual: left vertical sidebar (240 px) with the 20 categories
+  collapsible-grouped + search box at top; right pane shows the
+  selected tab's content. Treeview only renders visible rows → far
+  fewer widgets active at any moment.
+- **`_draw_tab_indicator` no-op when sidebar is active** — Treeview
+  handles selection styling natively, so the 300 ms reschedule loop
+  is skipped entirely (was burning CPU once every 300 ms across the
+  app's lifetime).
+
+### Notes
+- The 8 immediate-built tabs (Dashboard / File Explorer / Apps /
+  Device Info / Logcat / Terminal / AI Assistant / Settings) now
+  pass their category to the sidebar via `set_pending_category()`,
+  so each lands in the right group on startup.
+- Lazy tabs (the other 83) derive their category automatically from
+  `TAB_CATEGORY` keyed by the builder method's name.
+- Falls back to `ttk.Notebook` if the `megaadb` package isn't on
+  `sys.path` (legacy script-only run path).
+
 ## [7.18.1] - 2026-05-24 — Hotfix: restore lost startup methods + onedir build
 
 Hotfix for v7.18.0 which crashed on startup with

@@ -21,7 +21,8 @@ try:
     from megaadb.ui.adb_core import AdbCoreMixin
     from megaadb.ui.theme import ThemeMixin
     from megaadb.ui.tools import UtilToolsMixin
-    from megaadb.ui.icons import IconsMixin
+    from megaadb.ui.icons import IconsMixin, TAB_CATEGORY
+    from megaadb.ui.sidebar import SidebarNotebook
     from megaadb.ai.core import AiCoreMixin
     from megaadb.autofix import AutofixMixin
     from megaadb.state import StateMixin
@@ -141,6 +142,8 @@ except ImportError:
         pass
     class IconsMixin:              # type: ignore
         pass
+    TAB_CATEGORY = {}              # type: ignore
+    SidebarNotebook = None         # type: ignore — main file's _build_ui falls back to ttk.Notebook
     class TutorialTabMixin:        # type: ignore
         pass
     class DisplayLabTabMixin:      # type: ignore
@@ -955,26 +958,37 @@ class MegaADB(
             style="TProgressbar")
         self.progress.pack(fill="x")
 
-        # ── Notebook with active-tab underline indicator
-        self.nb = ttk.Notebook(self.root)
-        self.nb.pack(fill="both", expand=True, padx=2, pady=(4,2))
+        # ── Notebook — left sidebar with category groups (drop-in replacement
+        # for ttk.Notebook so the 91 tab mixins keep working unchanged)
+        if SidebarNotebook is not None:
+            self.nb = SidebarNotebook(self.root)
+        else:
+            self.nb = ttk.Notebook(self.root)
+        self.nb.pack(fill="both", expand=True, padx=2, pady=(4, 2))
 
-        # Canvas overlay for active tab glow underline
-        self._tab_indicator = tk.Canvas(self.root, height=3, bg="#020208",
+        # Stub the old indicator Canvas — sidebar has its own selection styling.
+        # _tab_indicator still needs to exist because _draw_tab_indicator references it.
+        self._tab_indicator = tk.Canvas(self.root, height=1, bg="#020208",
                                          highlightthickness=0)
-        self._tab_indicator.pack(fill="x")
+        # Don't pack the indicator — sidebar doesn't need an underline.
         self.nb.bind("<<NotebookTabChanged>>", self._on_tab_changed)
-        self.root.after(500, self._draw_tab_indicator)
 
         # Phase 4: Critical tabs built immediately (visible on startup)
-        self._tab_file_explorer()
-        self._tab_apps()
-        self._tab_device_info()
-        self._tab_logcat()
-        self._tab_terminal()
-        self._tab_ai_assistant()
-        self._tab_dashboard()
-        self._tab_settings_v5()
+        for cat, builder in [
+            ("dashboard",  self._tab_dashboard),
+            ("files",      self._tab_file_explorer),
+            ("apps",       self._tab_apps),
+            ("diagnostics", self._tab_device_info),
+            ("devtools",   self._tab_logcat),
+            ("devtools",   self._tab_terminal),
+            ("ai",         self._tab_ai_assistant),
+            ("settings",   self._tab_settings_v5),
+        ]:
+            if hasattr(self.nb, "set_pending_category"):
+                self.nb.set_pending_category(cat)
+            builder()
+            if hasattr(self.nb, "set_pending_category"):
+                self.nb.set_pending_category(None)
 
         # Phase 4: Lazy tabs — placeholder built now, content on first click
         self._lazy_tabs = {}  # tab_name -> builder_fn
@@ -1133,10 +1147,19 @@ class MegaADB(
         except Exception:
             pass
 
+    def _builder_category(self, builder_fn):
+        """Resolve the sidebar category for `builder_fn` via TAB_CATEGORY."""
+        name = self._builder_tab_name(builder_fn)
+        return TAB_CATEGORY.get(name, "generic") if TAB_CATEGORY else "generic"
+
     def _add_lazy_tab(self, label, builder_fn):
         """Add a placeholder tab. Content is built on first click."""
         frame = ttk.Frame(self.nb, style="Dark.TFrame")
+        if hasattr(self.nb, "set_pending_category"):
+            self.nb.set_pending_category(self._builder_category(builder_fn))
         self.nb.add(frame, text=label)
+        if hasattr(self.nb, "set_pending_category"):
+            self.nb.set_pending_category(None)
         self._apply_tab_icon(str(frame), builder_fn)
         tk.Label(frame, text=f"⏳  Loading {label}...",
                  bg=BG, fg=SUBTEXT, font=FONT_SM).pack(expand=True)
@@ -1152,14 +1175,18 @@ class MegaADB(
                     # Remove placeholder from notebook, run builder (adds real tab), swap positions
                     tab_index = self.nb.index(current)
                     self.nb.forget(current)         # remove placeholder
+                    if hasattr(self.nb, "set_pending_category"):
+                        self.nb.set_pending_category(self._builder_category(builder_fn))
                     builder_fn()                    # adds real tab at end
+                    if hasattr(self.nb, "set_pending_category"):
+                        self.nb.set_pending_category(None)
                     tabs = self.nb.tabs()
                     new_tab = tabs[-1]              # builder just appended it
                     # Move it to original index
                     self.nb.insert(tab_index, new_tab)
                     # Builder's own nb.add() didn't know about the icon — re-apply it.
                     self._apply_tab_icon(new_tab, builder_fn)
-                    self.nb.select(tab_index)
+                    self.nb.select(new_tab)
                     self._lazy_tabs[new_tab] = (builder_fn, label, True)
                     del self._lazy_tabs[current]
             # Phase 2: save last tab on every switch

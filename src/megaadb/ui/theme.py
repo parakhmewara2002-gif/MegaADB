@@ -158,7 +158,16 @@ class ThemeMixin:
             pass
 
     def _draw_tab_indicator(self):
-        """Glowing underline under the active notebook tab (re-schedules every 300 ms)."""
+        """Glowing underline under the active notebook tab.
+
+        Only meaningful when self.nb is a real ttk.Notebook with horizontal
+        tabs (bbox() returns coordinates). When the sidebar layout is in
+        use, selection is rendered natively by the Treeview, so this is
+        a cheap no-op that does NOT reschedule itself (saves ~300 ms of
+        wasted work each tick across the app's lifetime).
+        """
+        if not hasattr(self.nb, "bbox"):
+            return  # SidebarNotebook — no indicator needed, no re-poll
         try:
             c = self._tab_indicator
             c.delete("all")

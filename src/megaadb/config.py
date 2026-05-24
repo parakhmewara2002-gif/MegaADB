@@ -14,7 +14,7 @@ import sys
 # ─────────────────────────────────────────
 #  VERSION
 # ─────────────────────────────────────────
-APP_VERSION = "7.18.1 ULTRA PRO"
+APP_VERSION = "7.18.2 ULTRA PRO"
 APP_VERSION_NUM = (7, 18)   # (major, minor) for comparison
 
 # ─────────────────────────────────────────

@@ -11,7 +11,7 @@ Usage:
     from megaadb.core.usb_db import USB_MODE_IDS
 """
 
-__version__ = "7.18.1"
+__version__ = "7.18.2"
 __author__ = "UGGAMER"
 __license__ = "MIT"
 
