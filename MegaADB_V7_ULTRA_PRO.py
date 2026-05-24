@@ -107,6 +107,8 @@ try:
     from megaadb.tabs.health_center import HealthCenterTabMixin
     from megaadb.tabs.screen_mirror import ScreenMirrorTabMixin
     from megaadb.tabs.macro_recorder import MacroRecorderTabMixin
+    from megaadb.tabs.settings_v5 import SettingsV5TabMixin
+    from megaadb.tabs.device_cloner import DeviceClonerTabMixin
     _PKG_AVAILABLE = True
 except ImportError:
     # Fallback: package not installed — use inline definitions below
@@ -290,6 +292,10 @@ except ImportError:
     class ScreenMirrorTabMixin:    # type: ignore
         pass
     class MacroRecorderTabMixin:   # type: ignore
+        pass
+    class SettingsV5TabMixin:      # type: ignore
+        pass
+    class DeviceClonerTabMixin:    # type: ignore
         pass
     _PKG_AVAILABLE = False
 
@@ -546,6 +552,8 @@ class MegaADB(
     HealthCenterTabMixin,
     ScreenMirrorTabMixin,
     MacroRecorderTabMixin,
+    SettingsV5TabMixin,
+    DeviceClonerTabMixin,
 ):
     def __init__(self, root):
         self.root = root
@@ -2874,72 +2882,6 @@ class MegaADB(
 
 
     # ═══════════════════════════════════════════════════
-    #  TAB: SETTINGS V5
-    # ═══════════════════════════════════════════════════
-    def _tab_settings_v5(self):
-        frame=ttk.Frame(self.nb,style="Dark.TFrame"); self.nb.add(frame,text="⚙️ Settings")
-        tk.Label(frame,text="⚙️ Settings & Preferences",bg=BG,fg=GREEN,font=FONT_BIG).pack(pady=(8,4))
-        nb2=ttk.Notebook(frame); nb2.pack(fill="both",expand=True,padx=6,pady=4)
-        ft=ttk.Frame(nb2); nb2.add(ft,text="🎨 Theme")
-        tk.Label(ft,text="Choose theme:",bg=BG,fg=GREEN,font=FONT_B).pack(anchor="w",padx=15,pady=8)
-        tg=tk.Frame(ft,bg=BG); tg.pack(padx=15)
-        for i,(key,label,bgc,fgc) in enumerate([("dark","🌙 Dark","#0d0d1a","#00ff88"),
-                                                 ("light","☀️ Light","#f0f2f5","#00aa55"),
-                                                 ("amoled","⬛ AMOLED","#000000","#00ff00"),
-                                                 ("uggamer","⚡ UGGAMER","#0a0015","#aa00ff")]):
-            card=tk.Frame(tg,bg=bgc,padx=18,pady=12); card.grid(row=0,column=i,padx=8,pady=6)
-            tk.Label(card,text=label,bg=bgc,fg=fgc,font=FONT_BIG).pack()
-            self._btn(card,"Apply",lambda k=key:self._apply_theme(k),"G.TButton").pack(pady=4)
-        fl=ttk.Frame(nb2); nb2.add(fl,text="🌐 Language")
-        tk.Label(fl,text="Select Language / زبان / भाषा:",bg=BG,fg=GREEN,font=FONT_B).pack(anchor="w",padx=15,pady=8)
-        self.lang_var=tk.StringVar(value=self.language)
-        for code,name in [("en","🇬🇧 English"),("ur","🇵🇰 اردو (Urdu)"),("hi","🇮🇳 हिंदी (Hindi)")]:
-            tk.Radiobutton(fl,text=name,variable=self.lang_var,value=code,
-                           bg=BG,fg=TEXT,font=FONT_B,selectcolor=BG,activebackground=BG,
-                           command=lambda c=code:setattr(self,"language",c)).pack(anchor="w",padx=20,pady=6)
-        fa=ttk.Frame(nb2); nb2.add(fa,text="🔔 Alerts")
-        af=tk.Frame(fa,bg=PANEL,padx=15,pady=10); af.pack(fill="x",padx=8,pady=8)
-        self.alert_batt_var=tk.BooleanVar(value=True)
-        r1=tk.Frame(af,bg=PANEL); r1.pack(fill="x",pady=3)
-        tk.Checkbutton(r1,text="🔋 Battery low alert at %:",variable=self.alert_batt_var,
-                       bg=PANEL,fg=TEXT,font=FONT,selectcolor=PANEL).pack(side="left")
-        self.alert_batt_lvl=tk.IntVar(value=20)
-        tk.Spinbox(r1,from_=5,to=50,textvariable=self.alert_batt_lvl,width=5,
-                   bg=BG2,fg=TEXT,font=FONT).pack(side="left",padx=6)
-        self.alert_disc_var=tk.BooleanVar(value=True)
-        tk.Checkbutton(af,text="🔌 Device disconnect alert",variable=self.alert_disc_var,
-                       bg=PANEL,fg=TEXT,font=FONT,selectcolor=PANEL).pack(anchor="w",pady=3)
-        self.alert_crash_var=tk.BooleanVar(value=False)
-        tk.Checkbutton(af,text="💥 App crash detection (logcat)",variable=self.alert_crash_var,
-                       bg=PANEL,fg=TEXT,font=FONT,selectcolor=PANEL).pack(anchor="w",pady=3)
-        self._btn(af,"💾 Save",lambda:(setattr(self,"alert_battery_pct",self.alert_batt_lvl.get()),
-                                       messagebox.showinfo("✅","Saved!")),"G.TButton").pack(pady=8)
-        fab=ttk.Frame(nb2); nb2.add(fab,text="ℹ️ About")
-        about=f"""
-  ⚡ MEGA ADB Explorer {APP_VERSION}
-  ━━━━━━━━━━━━━━━━━━━━━━━━━
-  Powered by UGGAMER
-  All-in-One Android ADB Tool
-  Python {sys.version.split()[0]} + tkinter
-
-  ✅ 30+ Tabs | AI Agent Mode
-  ✅ Real-Time Dashboard
-  ✅ Health Center (Battery+Storage)
-  ✅ Screen Mirror (scrcpy)
-  ✅ SMS Backup Pro
-  ✅ Photo Bulk Transfer
-  ✅ Auto Backup Scheduler
-  ✅ Malware Scanner
-  ✅ App Locker & Bloatware
-  ✅ Command History & Favorites
-  ✅ WiFi ADB Auto-Connect
-  ✅ Web Remote Control
-  ✅ 4 Themes | 3 Languages
-  ✅ Multi-AI (Claude/GPT/Gemini/Groq)
-"""
-        tk.Label(fab,text=about,bg=BG,fg=TEXT,font=("Consolas",9),justify="left").pack(padx=20,pady=10,anchor="w")
-
-    # ═══════════════════════════════════════════════════
     #  DEVICE MONITOR (Background)
     # ═══════════════════════════════════════════════════
     def _start_device_monitor(self):
@@ -3389,235 +3331,6 @@ class MegaADB(
             s = self.autofix_stats
             self.autofix_stats_var.set(
                 f"✅ Fixed: {s['fixed']}  ❌ Failed: {s['failed']}  📋 Total: {s['total']}")
-
-    # ╔══════════════════════════════════════════════════════════════╗
-    # ║  V6: TAB — DEVICE CLONER / TRANSFER WIZARD                  ║
-    # ╚══════════════════════════════════════════════════════════════╝
-    def _tab_device_cloner(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="📲 Cloner")
-
-        tk.Label(frame, text="📲 Device Cloner & Transfer Wizard",
-                 bg=BG, fg=GREEN, font=FONT_BIG).pack(pady=(8,4))
-        tk.Label(frame, text="Ek phone se doosre phone pe sab kuch transfer karo",
-                 bg=BG, fg=SUBTEXT, font=FONT).pack(pady=(0,6))
-
-        # Source + Target device selector
-        dev_frame = tk.Frame(frame, bg=PANEL, padx=12, pady=10)
-        dev_frame.pack(fill="x", padx=8, pady=4)
-
-        row1 = tk.Frame(dev_frame, bg=PANEL); row1.pack(fill="x", pady=3)
-        tk.Label(row1, text="📱 Source Device:", bg=PANEL, fg=GREEN,
-                 font=FONT_B, width=18, anchor="w").pack(side="left")
-        self.clone_src_var = tk.StringVar(value="Select source...")
-        self.clone_src_cb  = ttk.Combobox(row1, textvariable=self.clone_src_var,
-                                           state="readonly", width=30)
-        self.clone_src_cb.pack(side="left", padx=4)
-
-        row2 = tk.Frame(dev_frame, bg=PANEL); row2.pack(fill="x", pady=3)
-        tk.Label(row2, text="📱 Target Device:", bg=PANEL, fg=YELLOW,
-                 font=FONT_B, width=18, anchor="w").pack(side="left")
-        self.clone_tgt_var = tk.StringVar(value="Select target...")
-        self.clone_tgt_cb  = ttk.Combobox(row2, textvariable=self.clone_tgt_var,
-                                           state="readonly", width=30)
-        self.clone_tgt_cb.pack(side="left", padx=4)
-        self._btn(dev_frame, "🔄 Refresh Devices",
-                  self._clone_refresh_devices, "B.TButton").pack(anchor="e", pady=4)
-
-        # What to transfer
-        items_frame = tk.Frame(frame, bg=BG2, padx=12, pady=8)
-        items_frame.pack(fill="x", padx=8, pady=4)
-        tk.Label(items_frame, text="📦 Transfer Items:",
-                 bg=BG2, fg=GREEN, font=FONT_B).pack(anchor="w")
-        grid = tk.Frame(items_frame, bg=BG2); grid.pack(fill="x", pady=4)
-        self.clone_items = {}
-        items = [
-            ("📸 Photos & Videos", "photos", True),
-            ("💬 WhatsApp",        "whatsapp", True),
-            ("📦 User Apps (APK)", "apps",   True),
-            ("📇 Contacts",        "contacts", True),
-            ("💬 SMS",             "sms",    False),
-            ("📄 Documents",       "docs",   True),
-            ("🎵 Music",           "music",  True),
-            ("⬇️ Downloads",       "downloads", False),
-        ]
-        for i, (label, key, default) in enumerate(items):
-            var = tk.BooleanVar(value=default)
-            self.clone_items[key] = var
-            r, c = i//4, i%4
-            tk.Checkbutton(grid, text=label, variable=var,
-                           bg=BG2, fg=TEXT, font=FONT, selectcolor=BG2,
-                           activebackground=BG2).grid(row=r, column=c, padx=12, pady=2, sticky="w")
-
-        # Action buttons
-        btn_row = tk.Frame(frame, bg=BG3, pady=6); btn_row.pack(fill="x", padx=8)
-        self._btn(btn_row, "🔍 Analyze Source",   self._clone_analyze,   "B.TButton").pack(side="left", padx=4)
-        self._btn(btn_row, "▶ Start Transfer",    self._clone_start,     "G.TButton").pack(side="left", padx=4)
-        self._btn(btn_row, "⏹ Stop",             self._clone_stop,      "R.TButton").pack(side="left", padx=4)
-        self._btn(btn_row, "📂 Via PC (Backup→Restore)", self._clone_via_pc, "Y.TButton").pack(side="left", padx=4)
-
-        # Progress
-        pf = tk.Frame(frame, bg=BG, padx=8); pf.pack(fill="x", padx=8, pady=2)
-        self.clone_prog_var = tk.StringVar(value="Ready")
-        tk.Label(pf, textvariable=self.clone_prog_var,
-                 bg=BG, fg=GREEN, font=FONT_B).pack(side="left")
-        self.clone_bar = ttk.Progressbar(pf, length=380, maximum=100, value=0)
-        self.clone_bar.pack(side="left", padx=10)
-
-        lf, self.clone_log = self._log_widget(frame)
-        lf.pack(fill="both", expand=True, padx=8, pady=4)
-
-    def _clone_refresh_devices(self):
-        def _do():
-            r = subprocess.run([ADB_PATH, "devices", "-l"],
-                               capture_output=True, text=True, timeout=15,
-                                   creationflags=_NO_WINDOW)
-            devices = []
-            for line in r.stdout.strip().splitlines()[1:]:
-                if "\t" in line and "offline" not in line:
-                    serial = line.split()[0]
-                    r2 = subprocess.run([ADB_PATH, "-s", serial, "shell",
-                                        "getprop ro.product.model"],
-                                       capture_output=True, text=True, timeout=8,
-                                           creationflags=_NO_WINDOW)
-                    model = r2.stdout.strip() or serial
-                    devices.append(f"{serial} ({model})")
-            if devices:
-                self.root.after(0, lambda: (
-                    self.clone_src_cb.configure(values=devices),
-                    self.clone_tgt_cb.configure(values=devices),
-                    self.clone_src_var.set(devices[0]),
-                    self.clone_tgt_var.set(devices[-1] if len(devices) > 1 else devices[0])
-                ))
-                self._log(self.clone_log, f"✅ {len(devices)} device(s) found\n", SUCCESS)
-            else:
-                self._log(self.clone_log, "❌ No devices found\n", RED)
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _clone_analyze(self):
-        src_entry = self.clone_src_var.get().split("(")[0].strip()
-        if not src_entry or "Select" in src_entry:
-            messagebox.showwarning("⚠️", "Source device select karo"); return
-        def _do():
-            self._start_prog()
-            self._log(self.clone_log, f"🔍 Analyzing {src_entry}...\n", GREEN)
-            checks = [
-                ("Photos",    "shell find /sdcard/DCIM /sdcard/Pictures -type f 2>/dev/null | wc -l"),
-                ("WhatsApp",  "shell ls /sdcard/WhatsApp 2>/dev/null && echo 'Found' || echo 'Not found'"),
-                ("User Apps", "shell pm list packages -3 2>/dev/null | wc -l"),
-                ("Storage",   "shell df -h /data 2>/dev/null | tail -1"),
-                ("Contacts",  "shell content query --uri content://com.android.contacts/raw_contacts 2>/dev/null | grep -c Row"),
-            ]
-            for label, cmd in checks:
-                r = subprocess.run([ADB_PATH, "-s", src_entry] + cmd.split(),
-                                  capture_output=True, text=True, timeout=15,
-                                      creationflags=_NO_WINDOW)
-                self._log(self.clone_log, f"  📊 {label:<12}: {r.stdout.strip() or 'N/A'}\n")
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _clone_start(self):
-        src = self.clone_src_var.get().split("(")[0].strip()
-        tgt = self.clone_tgt_var.get().split("(")[0].strip()
-        if "Select" in src or "Select" in tgt:
-            messagebox.showwarning("⚠️", "Source aur Target dono select karo"); return
-        if src == tgt:
-            messagebox.showwarning("⚠️", "Source aur Target alag hone chahiye!"); return
-        if not messagebox.askyesno("📲 Start Clone",
-            f"Transfer from:\n  {src}\nTo:\n  {tgt}\n\nConfirm?"): return
-
-        self.cloner_stop_flag = False
-        tmp_dir = os.path.join(os.path.expanduser("~"), "Desktop", "_clone_tmp")
-        os.makedirs(tmp_dir, exist_ok=True)
-
-        def _do():
-            self._start_prog()
-            selected = {k for k, v in self.clone_items.items() if v.get()}
-            total_steps = len(selected)
-            step = 0
-
-            path_map = {
-                "photos":    (["/sdcard/DCIM", "/sdcard/Pictures"], "Photos"),
-                "whatsapp":  (["/sdcard/WhatsApp"], "WhatsApp"),
-                "docs":      (["/sdcard/Documents"], "Documents"),
-                "music":     (["/sdcard/Music"], "Music"),
-                "downloads": (["/sdcard/Download"], "Downloads"),
-            }
-
-            for item in selected:
-                if self.cloner_stop_flag: break
-                step += 1
-                pct = round(step / total_steps * 100)
-                self.root.after(0, lambda p=pct, i=item:
-                    (self.clone_bar.__setitem__("value", p),
-                     self.clone_prog_var.set(f"📦 {i} ({p}%)")))
-
-                if item in path_map:
-                    paths, label = path_map[item]
-                    for path in paths:
-                        local = os.path.join(tmp_dir, label)
-                        self._log(self.clone_log, f"  📥 Pulling {label}...\n", YELLOW)
-                        subprocess.run([ADB_PATH, "-s", src, "pull", path, local],
-                                      capture_output=True, timeout=600,
-                                          creationflags=_NO_WINDOW)
-                        self._log(self.clone_log, f"  📤 Pushing {label}...\n", YELLOW)
-                        subprocess.run([ADB_PATH, "-s", tgt, "push", local, path],
-                                      capture_output=True, timeout=600,
-                                          creationflags=_NO_WINDOW)
-                        self._log(self.clone_log, f"  ✅ {label} done\n", SUCCESS)
-
-                elif item == "apps":
-                    self._log(self.clone_log, "  📦 Backing up APKs...\n", YELLOW)
-                    r = subprocess.run([ADB_PATH, "-s", src, "shell",
-                                       "pm list packages -3 -f"],
-                                      capture_output=True, text=True, timeout=30,
-                                          creationflags=_NO_WINDOW)
-                    apks = []
-                    for line in r.stdout.splitlines():
-                        if "=" in line:
-                            apk_path = line.split("=")[0].replace("package:", "")
-                            apks.append(apk_path)
-                    self._log(self.clone_log, f"  📦 Installing {len(apks)} apps to target...\n")
-                    installed = 0
-                    for apk_path in apks[:30]:
-                        local = os.path.join(tmp_dir, os.path.basename(apk_path))
-                        subprocess.run([ADB_PATH, "-s", src, "pull", apk_path, local],
-                                      capture_output=True, timeout=60,
-                                          creationflags=_NO_WINDOW)
-                        if os.path.exists(local):
-                            r2 = subprocess.run([ADB_PATH, "-s", tgt, "install", "-r", local],
-                                              capture_output=True, text=True, timeout=120,
-                                                  creationflags=_NO_WINDOW)
-                            if "Success" in r2.stdout:
-                                installed += 1
-                    self._log(self.clone_log, f"  ✅ {installed}/{len(apks)} apps installed\n", SUCCESS)
-
-                elif item == "contacts":
-                    self._log(self.clone_log, "  📇 Contacts (limited via ADB)...\n", SUBTEXT)
-
-            # Cleanup
-            import shutil
-            try:
-                shutil.rmtree(tmp_dir, ignore_errors=True)
-            except Exception:
-                pass
-
-            self._log(self.clone_log, "\n✅ Transfer complete!\n", SUCCESS)
-            self._stop_prog()
-
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _clone_stop(self):
-        self.cloner_stop_flag = True
-        self._log(self.clone_log, "⏹ Stopping...\n", YELLOW)
-
-    def _clone_via_pc(self):
-        """Two-step: backup source → restore to target"""
-        messagebox.showinfo("📲 Via PC Method",
-            "Step 1: Backup tab se Source device ka backup lo\n"
-            "Step 2: Target device connect karo\n"
-            "Step 3: Backup tab se Restore karo\n\n"
-            "Ye safest method hai for full clone.")
 
     # ═══════════════════════════════════════════════════
     #  V6: ANIMATED HEADER + BETTER UI EFFECTS
