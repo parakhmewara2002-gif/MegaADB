@@ -1,9 +1,11 @@
-# Phase 2B Tab Extraction — Handoff TODO
+# Phase 2B Tab Extraction — Historical Handoff Doc
 
-> **Purpose**: This file lets any future Claude session (or human developer)
-> resume the refactor without needing prior conversation context. Read this
-> file first, then continue extracting tabs from
-> `MegaADB_V7_ULTRA_PRO.py` into `src/megaadb/tabs/*.py` as mixin classes.
+> **STATUS: ✅ COMPLETE** — all 91 tab mixins were extracted. This file is
+> preserved as a historical reference for how the refactor was planned and
+> executed; it is no longer an active TODO.
+>
+> If you're starting fresh, read `.ai-context.md` instead — it has the
+> current architecture and conventions.
 
 ---
 
@@ -278,8 +280,8 @@ logcat, bulk_apk
 ### Tabs with class attributes
 Some tabs have class-level constants that need to move into the mixin too:
 - **stalkerware** (done): `STALKERWARE_PKGS`, `STALKERWARE_PATHS`
-- **pc_antivirus** (TODO): `AV_REGISTRY` (~40 lines dict at line ~17590 of original)
-- **usb_mode_detector** (TODO): uses `USB_MODE_IDS` — already in `megaadb/core/usb_db.py`, just import from there
+- **pc_antivirus** (done): `AV_REGISTRY` moved into `src/megaadb/tabs/pc_antivirus.py`
+- **usb_mode_detector** (done): imports `USB_MODE_IDS` from `megaadb.core.usb_db`
 - **tutorial** (done): `TU_CONTENT`
 
 ### Tabs that reference USB_MODE_IDS
