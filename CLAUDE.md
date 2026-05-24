@@ -94,7 +94,7 @@ fallbacks). This means edits to either location won't break the other.
 | Phase 2C — Helper extract (`_btn`, `_log_widget`, `_adb`) | ⏳ pending | 0% |
 | Phase 3 — Tests + CI (pytest + GitHub Actions) | ✅ done | 100% |
 | Phase 4 — Distribution (.exe / AppImage / .app / wheel + release CI) | ✅ done | 100% |
-| Phase 5 — Polish (logo, demo video, landing) | ⏳ pending | 0% |
+| Phase 5 — Polish (logo, CONTRIBUTING/SECURITY/CoC, templates, landing) | ✅ done | 100% |
 
 ## How to continue Phase 2B in this session
 
@@ -193,4 +193,5 @@ Other types: `chore` (docs/build/deps), `feat` (new functionality),
 
 **Phase 2B COMPLETE** as of 2026-05-24 — all 91 tabs extracted. Main file: 28,164 → 4,828 lines (−83%). Ready for Phase 2C (shared helper extract).
 **Phase 2C/3/4 COMPLETE** as of 2026-05-24 — main file 1,353 lines (−95%); pytest + ruff + GitHub Actions CI live; PyInstaller spec + `build_helper.py` + AppImage script + `release.yml` (Windows .exe / Linux AppImage / macOS .app / wheel) ready for tag-triggered builds.
+**Phase 5 COMPLETE** as of 2026-05-24 — CONTRIBUTING.md, SECURITY.md, CODE_OF_CONDUCT.md, GitHub issue/PR templates, cyberpunk logo (SVG + Pillow renderer → PNG/.ico/.icns), GitHub Pages landing site (`docs/index.html` + auto-deploy `pages.yml`), README banner. Refactor narrative shipped in CHANGELOG.md `[Unreleased]` ready for v7.18.0 tag.
 **Last updated**: 2026-05-24.

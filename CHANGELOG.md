@@ -4,35 +4,89 @@ All notable changes to MegaADB will be documented here.
 Format based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 Versioning follows [SemVer](https://semver.org/).
 
-## [Unreleased]
+## [Unreleased] — Full refactor + distribution pipeline 🎉
 
-### Phase 2B in progress — tab extraction (14 of 83 done — 17%)
-Extracted as mixin classes under `src/megaadb/tabs/`:
-- ✅ `tabs/tutorial.py` (TutorialTabMixin) — 217 lines
-- ✅ `tabs/display_lab.py` (DisplayLabTabMixin) — 92 lines
-- ✅ `tabs/phone_servers.py` (PhoneServersTabMixin) — 172 lines
-- ✅ `tabs/magisk_patcher.py` (MagiskPatcherTabMixin) — 157 lines
-- ✅ `tabs/camera_pro.py` (CameraProTabMixin) — 95 lines
-- ✅ `tabs/mini_tools.py` (MiniToolsTabMixin) — 165 lines
-- ✅ `tabs/notif_history.py` (NotifHistoryTabMixin) — 78 lines
-- ✅ `tabs/webhook.py` (WebhookTabMixin) — 164 lines
-- ✅ `tabs/stalkerware.py` (StalkerwareTabMixin) — 168 lines
-- ✅ `tabs/game_booster.py` (GameBoosterTabMixin) — 135 lines
-- ✅ `tabs/battery_lab.py` (BatteryLabTabMixin) — 143 lines
-- ✅ `tabs/thermal.py` (ThermalTabMixin) — 195 lines
-- ✅ `tabs/split_apk.py` (SplitApkTabMixin) — 242 lines
-- ✅ `tabs/multi_transfer.py` (MultiTransferTabMixin) — 202 lines
-- ⏳ 69 more tabs to migrate
+> Suggested next tag: **v7.18.0** (bump `pyproject.toml` + `src/megaadb/__init__.py`,
+> then `git tag v7.18.0 && git push origin v7.18.0` to trigger
+> `.github/workflows/release.yml`).
 
-Total: 2225 lines of tab code now lives in `src/megaadb/tabs/`.
-Main file shrunk from 28,164 → 26,531 (-1633 lines so far in Phase 2B).
+This is the culmination of the multi-phase refactor that turned the
+single 28k-line `MegaADB_V7_ULTRA_PRO.py` into a modular Python package
+with tests, CI, and a tag-driven release pipeline.
 
-### Planned (rest of Phase 2 + later)
-- Continue tab-by-tab mixin extraction (Phase 2B chunks)
-- Extract `_btn`/`_log_widget`/`_adb` helpers to `megaadb/ui/` (Phase 2C)
-- Replace 101 broad `except Exception` with specific exceptions
-- Unit tests under `tests/`
-- GitHub Actions CI (lint + test + build)
+### Phase 2B — Tab mixin extraction (91 of 91 ✅)
+- All 91 tabs now live as separate mixin classes under
+  `src/megaadb/tabs/<name>.py`. The `MegaADB` class composes them via
+  multiple inheritance.
+- Main file: 28,164 → 4,828 lines (−83%) just from 2B.
+- Extracted across 25 commits in 3 sessions. See `git log --grep="phase-2B"`.
+
+### Phase 2C — Shared helper extraction (8 sub-mixins ✅)
+- `src/megaadb/ui/widgets.py` (UiWidgetsMixin) — `_btn`, `_log_widget`,
+  `_make_tree`, `_show_popup`, `_section`, `_setstatus`, `_sq`, ...
+- `src/megaadb/ui/adb_core.py` (AdbCoreMixin) — `_adb`, `_shell`, `_dev`,
+  `_refresh_devices`, USB mode detection, `_fmt_bytes`, ...
+- `src/megaadb/ai/core.py` (AiCoreMixin) — AI_PROVIDERS, `_ai_call`,
+  AI_TOOLS, agent loop, multi-provider routing.
+- `src/megaadb/autofix.py` (AutofixMixin) — global try/except wrapper,
+  fix recipes, log rotation, startup self-check, watchdog.
+- `src/megaadb/ui/theme.py` (ThemeMixin) — THEMES, `_apply_theme`,
+  alerts, animated header, device monitor.
+- `src/megaadb/state.py` (StateMixin) — chat history, device nicknames,
+  battery history, session log, last-tab restore.
+- `src/megaadb/ui/tools.py` (UtilToolsMixin) — 13 wizards (backup
+  encrypt/decrypt, fingerprint, command palette, migration wizard, ...).
+- Main file: 4,828 → **1,353 lines** (−72% on top of 2B; **−95% from
+  the original 28,164**).
+
+### Phase 3 — Tests + CI ✅
+- `tests/` with 8 files / 125 tests: parametrised smoke for every
+  `megaadb.*` module, tab mixin existence + signatures, `_sq` shell
+  escape, `_fmt_bytes`, USB_MODE_IDS sanity, main-script compile.
+- `.github/workflows/ci.yml`: matrix py3.9/3.10/3.11/3.12 on Ubuntu +
+  py3.12 on macOS / Windows. Ruff lint job (E9/F4/F6/F821/F901 fail;
+  F841/F541 warning-only).
+
+### Phase 4 — Distribution ✅
+- `build_helper.py`: dynamic PyInstaller `.spec` generator that
+  auto-discovers all `megaadb.*` submodules (109 of them) and bundles
+  the Tcl/Tk runtime so the EXE works on machines without system Tcl.
+- `MegaADB.spec`: hand-maintainable static spec using `collect_all` +
+  `collect_submodules` as a portable fallback.
+- `scripts/build_appimage.sh`: Linux AppImage builder using
+  `appimagetool --appimage-extract-and-run` (FUSE-less, CI-friendly).
+- `Makefile`: dev shortcuts — `run`, `test`, `lint`, `clean`, `wheel`,
+  `exe`, `exe-dir`, `appimage`, `icons`, `dist-all`.
+- `.github/workflows/release.yml`: tag-triggered (`v*.*.*`) matrix that
+  publishes Windows .exe + Linux AppImage + macOS .app.zip + sdist/wheel
+  to the GitHub Release via `softprops/action-gh-release@v2`.
+
+### Phase 5 — Polish ✅
+- `CONTRIBUTING.md`: dev workflow, what we won't accept (no stalkerware
+  / tracking), codebase tour, PR checklist, "add a new tab mixin" recipe.
+- `SECURITY.md`: private disclosure flow, in/out-of-scope examples,
+  hardening guidance for orgs deploying prebuilt binaries.
+- `CODE_OF_CONDUCT.md`: Contributor Covenant v2.1.
+- `.github/ISSUE_TEMPLATE/`: structured bug + feature forms with
+  `config.yml` routing security → Advisories and questions → Discussions.
+- `.github/PULL_REQUEST_TEMPLATE.md`: summary + testing checklist +
+  sensitive-paths flagging.
+- `assets/logo.svg` + `scripts/build_icons.py`: cyberpunk SVG mark +
+  Pillow-based renderer producing matching PNG/.ico/.icns.
+- `docs/index.html` + `style.css` + `404.html`: GitHub Pages landing
+  page with hero, downloads grid, feature highlights, install snippets.
+- `.github/workflows/pages.yml`: auto-deploys `docs/` + logos to Pages
+  on push to `main` (path-filtered).
+- README header banner with logo, nav links, and landing page URL.
+
+### Summary
+
+The MegaADB codebase is now structured, tested, distributed, and
+documented like a "real" open-source project. Subsequent feature work
+lands as a new file under `src/megaadb/tabs/` with a 3-line wiring
+diff in the main file — no more 28k-line monolith.
+
+---
 
 ## [7.17.0] - 2026-05-24
 
