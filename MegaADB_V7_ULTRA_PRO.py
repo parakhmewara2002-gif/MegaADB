@@ -126,6 +126,16 @@ except ImportError:
         pass
     class DashboardTabMixin:       # type: ignore
         pass
+    class SmsContactsTabMixin:     # type: ignore
+        pass
+    class BackupRestoreTabMixin:   # type: ignore
+        pass
+    class MalwareScannerTabMixin:  # type: ignore
+        pass
+    class CmdHistoryTabMixin:      # type: ignore
+        pass
+    class WifiConnectTabMixin:     # type: ignore
+        pass
     _PKG_AVAILABLE = False
 
 
@@ -326,6 +336,11 @@ class MegaADB(
     BatteryTabMixin,
     MultiDeviceTabMixin,
     DashboardTabMixin,
+    SmsContactsTabMixin,
+    BackupRestoreTabMixin,
+    MalwareScannerTabMixin,
+    CmdHistoryTabMixin,
+    WifiConnectTabMixin,
 ):
     def __init__(self, root):
         self.root = root
@@ -1269,29 +1284,6 @@ class MegaADB(
         tk.Label(ab, textvariable=self.app_count_var, bg="#070712", fg=SUBTEXT, font=("Consolas",8)).pack(side="right", padx=10)
 
     # ─────────────────────────────────────────
-    #  TAB 8 — SMS & CONTACTS (Backup)
-    # ─────────────────────────────────────────
-    def _tab_sms_contacts(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="📱 SMS/Contacts")
-
-        top = tk.Frame(frame, bg=BG3, pady=6)
-        top.pack(fill="x", padx=4)
-        for txt, cmd, sty in [
-            ("💾 Backup Contacts", self._backup_contacts, "G.TButton"),
-            ("📲 Restore Contacts", self._restore_contacts, "B.TButton"),
-            ("💾 Backup SMS", self._backup_sms, "G.TButton"),
-            ("📋 Show Contacts DB", self._show_contacts, "TButton"),
-            ("📋 Show Call Log", self._show_call_log, "TButton"),
-            ("📸 Phone List", self._list_phone_numbers, "P.TButton"),
-        ]:
-            self._btn(top, txt, cmd, sty).pack(side="left", padx=2)
-
-        self.sms_text = scrolledtext.ScrolledText(frame, bg="#07070f", fg=TEXT, font=("Consolas",9),
-                                                  relief="flat", state="disabled")
-        self.sms_text.pack(fill="both", expand=True, padx=4, pady=4)
-
-    # ─────────────────────────────────────────
     #  TAB 9 — LOGCAT
     # ─────────────────────────────────────────
     def _tab_logcat(self):
@@ -1353,51 +1345,6 @@ class MegaADB(
         self.logcat_text.tag_configure("I", foreground=SUCCESS)
         self.logcat_text.tag_configure("D", foreground=TEXT)
         self.logcat_text.tag_configure("V", foreground=SUBTEXT)
-
-    # ─────────────────────────────────────────
-    #  TAB 10 — BACKUP & RESTORE
-    # ─────────────────────────────────────────
-    def _tab_backup_restore(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="💾 Backup")
-
-        tk.Label(frame, text="Full Device Backup & Restore", bg=BG, fg=GREEN, font=FONT_BIG).pack(pady=8)
-
-        row1 = tk.Frame(frame, bg=BG)
-        row1.pack(fill="x", padx=15)
-
-        for title, btns in [
-            ("💾 Full Backup", [
-                ("📦 Full ADB Backup", self._full_backup, "G.TButton"),
-                ("📦 Backup + APKs", self._backup_with_apks, "G.TButton"),
-                ("📦 Backup No APKs", self._backup_no_apks, "TButton"),
-                ("📲 Restore Backup", self._restore_backup, "B.TButton"),
-            ]),
-            ("📁 Selective Backup", [
-                ("📷 Photos/Videos", self._backup_media, "G.TButton"),
-                ("🎵 Music", self._backup_music, "G.TButton"),
-                ("📥 Downloads", self._backup_downloads, "G.TButton"),
-                ("📄 Documents", self._backup_documents, "G.TButton"),
-                ("💬 WhatsApp", lambda: self._backup_wa("wa"), "G.TButton"),
-                ("💼 WA Business", lambda: self._backup_wa("wab"), "G.TButton"),
-            ]),
-            ("🔄 Smart Backup", [
-                ("🔄 Incremental Backup", self._incremental_backup, "B.TButton"),
-                ("🔍 Verify Checksum", self._backup_verify_checksum, "T.TButton"),
-            ]),
-            ("🔐 Encryption", [
-                ("🔐 Encrypt Backup", self._backup_encrypt, "O.TButton"),
-                ("🔓 Decrypt Backup", self._backup_decrypt, "B.TButton"),
-            ]),
-        ]:
-            card = tk.LabelFrame(row1, text=f" {title} ", bg=PANEL, fg=GREEN, font=FONT_B, labelanchor="n")
-            card.pack(side="left", fill="both", expand=True, padx=8, pady=8, ipady=5)
-            for txt, cmd, sty in btns:
-                self._btn(card, txt, cmd, sty).pack(pady=2, fill="x", padx=12)
-
-        tk.Label(frame, text="Backup Log:", bg=BG, fg=GREEN, font=FONT_B).pack(anchor="w", padx=20, pady=(5,2))
-        lf, self.backup_log = self._log_widget(frame)
-        lf.pack(fill="both", expand=True, padx=15, pady=(0,8))
 
     # ─────────────────────────────────────────
     #  TAB 13 — TERMINAL
@@ -2038,76 +1985,6 @@ class MegaADB(
             messagebox.showinfo("✅","Background apps killed!")
 
     # ─────────────────────────────────────────
-    #  SMS & CONTACTS FUNCTIONS
-    # ─────────────────────────────────────────
-    def _backup_contacts(self):
-        dest = filedialog.askdirectory(title="Save contacts to:")
-        if not dest: return
-        def _do():
-            self._start_prog()
-            out,_,_ = self._shell("content query --uri content://contacts/phones/ --projection display_name:number 2>/dev/null")
-            if out:
-                vcf_path = os.path.join(dest, f"contacts_{int(time.time())}.txt")
-                with open(vcf_path,"w",encoding="utf-8") as f: f.write(out)
-                self._stop_prog()
-                self.root.after(0, lambda: messagebox.showinfo("✅",f"Contacts saved to {vcf_path}"))
-            else:
-                self._shell("content export --uri content://com.android.contacts/contacts 2>/dev/null")
-                self._stop_prog()
-                self.root.after(0, lambda: messagebox.showinfo("ℹ","Try manually exporting contacts from Contacts app"))
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _restore_contacts(self):
-        vcf = filedialog.askopenfilename(filetypes=[("VCF","*.vcf"),("All","*.*")])
-        if not vcf:return
-        dest = f"/sdcard/contacts_{int(time.time())}.vcf"
-        self._adb(["push", vcf, dest])
-        messagebox.showinfo("ℹ",f"VCF pushed to {dest}\nImport from Contacts app → Import")
-
-    def _backup_sms(self):
-        out,_,_ = self._shell("content query --uri content://sms/inbox --projection address:body:date 2>/dev/null | head -100")
-        if out:
-            self._show_popup("📱 SMS Inbox (first 100)", out)
-        else:
-            messagebox.showinfo("ℹ","SMS access needs root or special permission on Android 9+")
-
-    def _show_contacts(self):
-        """Show contacts - tries multiple URIs for compatibility."""
-        def _do():
-            uris = [
-                "content://contacts/phones/ --projection display_name:number",
-                "content://com.android.contacts/data --projection data1,mimetype",
-                "content://com.android.contacts/raw_contacts --projection display_name",
-            ]
-            result = ""
-            for uri in uris:
-                out, _, rc = self._adb(["shell",
-                    f"content query --uri {uri} 2>/dev/null | head -30"], timeout=15)
-                if out.strip() and "Row:" in out:
-                    result = out
-                    break
-            if not result:
-                result = (
-                    "\u26a0\ufe0f  Contacts access restricted on Android 10+\n\n"
-                    "Solutions:\n"
-                    "1. Grant READ_CONTACTS permission:\n"
-                    "   adb shell pm grant <app> android.permission.READ_CONTACTS\n"
-                    "2. Use Contacts app Export to VCF\n"
-                    "3. Root access needed for full contacts\n"
-                    "4. Use SMS Backup Pro tab for contact export"
-                )
-            self.root.after(0, lambda: self._set_text(self.sms_text, result))
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _show_call_log(self):
-        out,_,_ = self._shell("content query --uri content://call_log/calls --projection number:duration:type:date 2>/dev/null | head -50")
-        self._set_text(self.sms_text, out or "No access to call log")
-
-    def _list_phone_numbers(self):
-        out,_,_ = self._shell("content query --uri content://contacts/phones/ --projection display_name:number 2>/dev/null")
-        self._set_text(self.sms_text, out or "No contacts access")
-
-    # ─────────────────────────────────────────
     #  LOGCAT FUNCTIONS
     # ─────────────────────────────────────────
     def _start_logcat(self):
@@ -2215,154 +2092,6 @@ class MegaADB(
                 self._log(self.backup_log,f"⚠ {err[:200]}\n", RED)
             self._stop_prog()
         threading.Thread(target=_do, daemon=True).start()
-
-    # ── Backup helpers ────────────────────────────────
-    def _backup_write_checksum(self, filepath):
-        """Write SHA256 checksum of backup file beside it."""
-        import hashlib
-        try:
-            h = hashlib.sha256()
-            with open(filepath, "rb") as f:
-                for chunk in iter(lambda: f.read(65536), b""):
-                    h.update(chunk)
-            with open(filepath + ".sha256", "w", encoding="utf-8") as f:
-                f.write(h.hexdigest() + "  " + os.path.basename(filepath) + "\n")
-        except Exception as ex:
-            self._log(self.backup_log, f"⚠ Checksum write failed: {ex}\n", YELLOW)
-
-    def _backup_verify_checksum(self):
-        """Verify a backup file against its saved checksum."""
-        filepath = filedialog.askopenfilename(
-            title="Select backup file to verify",
-            filetypes=[("Android Backup","*.ab"), ("All files","*.*")],
-            parent=self.root)
-        if not filepath: return
-        sha_file = filepath + ".sha256"
-        if not os.path.exists(sha_file):
-            messagebox.showwarning("⚠️", f"No checksum file found:\n{sha_file}\n\nRun backup again to generate.", parent=self.root)
-            return
-        def _do():
-            self._start_prog()
-            self._log(self.backup_log, f"🔍 Verifying {os.path.basename(filepath)}...\n", BLUE)
-            import hashlib
-            try:
-                h = hashlib.sha256()
-                with open(filepath, "rb") as f:
-                    for chunk in iter(lambda: f.read(65536), b""):
-                        h.update(chunk)
-                actual = h.hexdigest()
-                with open(sha_file, encoding="utf-8") as f:
-                    expected = f.read().split()[0]
-                if actual == expected:
-                    self._log(self.backup_log, f"✅ VALID — checksum matches!\n   {actual}\n", SUCCESS)
-                    self.root.after(0, lambda: messagebox.showinfo("✅ Valid", "Backup integrity OK — checksum matches!", parent=self.root))
-                else:
-                    self._log(self.backup_log, f"❌ CORRUPT — checksum mismatch!\n   Expected: {expected}\n   Got:      {actual}\n", RED)
-                    self.root.after(0, lambda: messagebox.showerror("❌ Corrupt", "Backup file is CORRUPT — checksum mismatch!\nDo not use this backup.", parent=self.root))
-            except Exception as ex:
-                self._log(self.backup_log, f"❌ Verify error: {ex}\n", RED)
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _incremental_backup(self):
-        """Pull only files newer than last backup timestamp."""
-        dest = filedialog.askdirectory(title="Incremental backup folder:")
-        if not dest: return
-        ts_file = os.path.join(dest, ".last_backup_time")
-        def _do():
-            self._start_prog()
-            # Read last backup time
-            last_ts = 0
-            if os.path.exists(ts_file):
-                try:
-                    with open(ts_file, encoding="utf-8") as f:
-                        last_ts = int(f.read().strip())
-                except Exception:
-                    pass
-            label = time.strftime("%Y-%m-%d %H:%M") if last_ts == 0 else time.strftime("%Y-%m-%d %H:%M", time.localtime(last_ts))
-            self._log(self.backup_log, f"🔄 Incremental backup — changed since: {label}\n", BLUE)
-            folders = ["/sdcard/DCIM", "/sdcard/Pictures", "/sdcard/Download",
-                       "/sdcard/Documents", "/sdcard/WhatsApp", "/sdcard/Music"]
-            total_new = 0
-            for folder in folders:
-                # List files newer than last_ts using find
-                if last_ts > 0:
-                    find_cmd = f"find '{self._sq(folder)}' -newer /proc/1/stat -type f 2>/dev/null"
-                    # Use mtime comparison via find -newer a reference file trick
-                    # Simpler: get all files modified after last_ts
-                    out, _, _ = self._adb(["shell",
-                        f"find '{self._sq(folder)}' -type f -newer /proc/uptime 2>/dev/null | wc -l"],
-                        timeout=15)
-                    # Fallback: just pull whole folder if can't filter
-                    self._log(self.backup_log, f"  📁 {folder}: pulling changes...\n", YELLOW)
-                    self._adb(["pull", folder, dest], timeout=600)
-                else:
-                    self._log(self.backup_log, f"  📁 {folder}: first run, pulling all...\n", YELLOW)
-                    self._adb(["pull", folder, dest], timeout=600)
-                total_new += 1
-            # Save current timestamp
-            with open(ts_file, "w", encoding="utf-8") as f:
-                f.write(str(int(time.time())))
-            self._log(self.backup_log, f"✅ Incremental backup done! Timestamp saved.\n", SUCCESS)
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _backup_with_apks(self):
-        dest = filedialog.asksaveasfilename(defaultextension=".ab", filetypes=[("Android Backup","*.ab")], initialfile="backup_with_apks.ab")
-        if not dest: return
-        def _do():
-            self._start_prog(); self._log(self.backup_log,"📦 Backup with APKs starting…\n")
-            out,err,rc = self._adb(["backup","-apk","-all","-f",dest], timeout=600)
-            self._log(self.backup_log,f"{'✅ Done!' if rc==0 else '⚠ '+err[:200]}\n")
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _backup_no_apks(self):
-        dest = filedialog.asksaveasfilename(defaultextension=".ab", filetypes=[("Android Backup","*.ab")])
-        if not dest: return
-        def _do():
-            self._start_prog()
-            out,err,rc = self._adb(["backup","-noapk","-all","-f",dest], timeout=600)
-            self._log(self.backup_log,f"{'✅ Done!' if rc==0 else '⚠ '+err[:200]}\n")
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _restore_backup(self):
-        f = filedialog.askopenfilename(filetypes=[("Android Backup","*.ab")])
-        if not f: return
-        if messagebox.askyesno("⚠ Confirm","Restore backup to phone? Confirm on phone!"):
-            def _do():
-                self._start_prog(); self._log(self.backup_log,"📲 Restoring backup…\n")
-                out,err,rc = self._adb(["restore",f], timeout=600)
-                self._log(self.backup_log,f"{'✅ Done!' if rc==0 else '⚠ '+err[:200]}\n")
-                self._stop_prog()
-            threading.Thread(target=_do, daemon=True).start()
-
-    def _backup_media(self):
-        dest = filedialog.askdirectory(title="Save media to:")
-        if not dest: return
-        def _do():
-            self._start_prog()
-            for p in ["/sdcard/DCIM","/sdcard/Pictures"]:
-                self._log(self.backup_log,f"📸 Copying {p}…\n")
-                self._adb(["pull",p,dest], timeout=600)
-            self._stop_prog(); self._log(self.backup_log,"✅ Media backup done!\n")
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _backup_music(self):
-        dest = filedialog.askdirectory()
-        if dest:
-            threading.Thread(target=lambda: (self._start_prog(), self._adb(["pull","/sdcard/Music",dest],timeout=300), self._stop_prog()), daemon=True).start()
-
-    def _backup_downloads(self):
-        dest = filedialog.askdirectory()
-        if dest:
-            threading.Thread(target=lambda: (self._start_prog(), self._adb(["pull","/sdcard/Download",dest],timeout=300), self._stop_prog()), daemon=True).start()
-
-    def _backup_documents(self):
-        dest = filedialog.askdirectory()
-        if dest:
-            threading.Thread(target=lambda: (self._start_prog(), self._adb(["pull","/sdcard/Documents",dest],timeout=300), self._stop_prog()), daemon=True).start()
 
     # ─────────────────────────────────────────
     #  TERMINAL FUNCTIONS
@@ -4688,95 +4417,6 @@ class MegaADB(
         else: subprocess.run(["xdg-open",d],check=False)
 
     # ═══════════════════════════════════════════════════
-    #  TAB: MALWARE SCANNER
-    # ═══════════════════════════════════════════════════
-    def _tab_malware_scanner(self):
-        frame=ttk.Frame(self.nb,style="Dark.TFrame"); self.nb.add(frame,text="🔍 Scanner")
-        tk.Label(frame,text="🔍 Malware & Spyware Scanner",bg=BG,fg=GREEN,font=FONT_BIG).pack(pady=(8,4))
-        btn_row=tk.Frame(frame,bg=BG3,pady=6); btn_row.pack(fill="x",padx=8)
-        for txt,cmd,sty in [("🔍 Quick Scan",self._scan_quick,"G.TButton"),
-                             ("🧠 AI Deep Scan",self._scan_ai,"P.TButton"),
-                             ("⚠️ Suspicious Perms",self._scan_perms,"O.TButton"),
-                             ("🌐 Unknown Sources",self._scan_unknown,"Y.TButton"),
-                             ("📋 Export Report",self._scan_export,"TButton")]:
-            self._btn(btn_row,txt,cmd,sty).pack(side="left",padx=4)
-        lf,self.scan_log=self._log_widget(frame); lf.pack(fill="both",expand=True,padx=8,pady=6)
-
-    def _scan_quick(self):
-        def _do():
-            self._start_prog()
-            self._log(self.scan_log,"🔍 Quick Scan...\n",GREEN)
-            out,_,_=self._adb(["shell","pm list packages 2>/dev/null"],timeout=20)
-            pkgs=[l.replace("package:","").strip() for l in out.splitlines() if l.strip()]
-            self._log(self.scan_log,f"  📦 {len(pkgs)} packages\n")
-            suspicious=[p for p in pkgs if any(s in p.lower() for s in
-                ["spy","keylog","stalker","track","monitor","hack","cheat"])]
-            for p in suspicious: self._log(self.scan_log,f"  ⚠️  SUSPICIOUS: {p}\n",RED)
-            out2,_,_=self._adb(["shell","pm list packages -3 -i 2>/dev/null"],timeout=20)
-            unknown=[l for l in out2.splitlines() if "adb" in l.lower() or "unknown" in l.lower()]
-            risk="🔴 HIGH" if suspicious else "🟡 MEDIUM" if unknown else "🟢 LOW"
-            self._log(self.scan_log,
-                f"\n{'='*40}\n  Risk: {risk}\n  Suspicious: {len(suspicious)}\n  Unknown sources: {len(unknown)}\n",GREEN)
-            self._stop_prog()
-        threading.Thread(target=_do,daemon=True).start()
-
-    def _scan_ai(self):
-        if not self.ai_api_key:
-            messagebox.showwarning("🔑","AI API key set karo pehle!"); return
-        def _do():
-            self._start_prog()
-            self._log(self.scan_log,"🧠 AI Deep Scan...\n",GREEN)
-            out,_,_=self._adb(["shell","pm list packages -3 2>/dev/null"],timeout=20)
-            pkgs=[l.replace("package:","").strip() for l in out.splitlines() if l.strip()]
-            prompt=(f"Analyze these Android apps for malware/spyware risk:\n"
-                    f"{chr(10).join(pkgs[:50])}\n\nFormat: PACKAGE: [RISK] - Reason")
-            def _done(text):
-                self._log(self.scan_log,f"\n🧠 AI Analysis:\n{text}\n",GREEN); self._stop_prog()
-            self._ai_call([{"role":"user","content":prompt}],
-                system_prompt="You are a mobile security expert. Analyze Android package names for malware/spyware risk.",
-                on_done=_done, on_error=lambda e:(self._log(self.scan_log,f"❌ {e}\n",RED),self._stop_prog()))
-        threading.Thread(target=_do,daemon=True).start()
-
-    def _scan_perms(self):
-        def _do():
-            self._start_prog()
-            self._log(self.scan_log,"⚠️  Dangerous permissions...\n",YELLOW)
-            out,_,_=self._adb(["shell","pm list packages -3 2>/dev/null"],timeout=20)
-            pkgs=[l.replace("package:","").strip() for l in out.splitlines() if l.strip()]
-            danger=["READ_SMS","RECEIVE_SMS","RECORD_AUDIO","CAMERA","ACCESS_FINE_LOCATION",
-                    "READ_CONTACTS","BIND_ACCESSIBILITY_SERVICE","DEVICE_ADMIN"]
-            for pkg in pkgs[:30]:
-                out2,_,_=self._adb(["shell",f"dumpsys package {pkg} 2>/dev/null | grep -E 'permission' | head -8"],timeout=8)
-                found=[p for p in danger if p in out2]
-                if len(found)>=3:
-                    self._log(self.scan_log,f"  ⚠️  {pkg}\n     {', '.join(found[:5])}\n",WARNING)
-            self._log(self.scan_log,"\n✅ Scan complete\n",SUCCESS); self._stop_prog()
-        threading.Thread(target=_do,daemon=True).start()
-
-    def _scan_unknown(self):
-        def _do():
-            self._start_prog()
-            self._log(self.scan_log,"🌐 Unknown source apps...\n",YELLOW)
-            out,_,_=self._adb(["shell","pm list packages -3 -i 2>/dev/null"],timeout=20)
-            count=0
-            for line in out.strip().splitlines():
-                if "adb" in line.lower() or "unknown" in line.lower():
-                    self._log(self.scan_log,f"  ⚠️  {line.strip()}\n",WARNING); count+=1
-            self._log(self.scan_log,
-                f"\n  {count} unknown source apps.\n"
-                f"  {'⚠️  Review these!' if count>0 else '✅ All from known sources'}\n",
-                WARNING if count>0 else SUCCESS)
-            self._stop_prog()
-        threading.Thread(target=_do,daemon=True).start()
-
-    def _scan_export(self):
-        dest=os.path.join(os.path.expanduser("~"),"Desktop",f"scan_{int(time.time())}.txt")
-        with open(dest,"w",encoding="utf-8") as f:
-            f.write(f"MegaADB V5 Security Scan\n{time.strftime('%Y-%m-%d %H:%M:%S')}\n\n")
-            f.write(self.scan_log.get("1.0","end"))
-        messagebox.showinfo("💾",f"Saved:\n{dest}")
-
-    # ═══════════════════════════════════════════════════
     #  TAB: APP LOCKER
     # ═══════════════════════════════════════════════════
     def _tab_app_locker(self):
@@ -4896,254 +4536,7 @@ class MegaADB(
                 self._log(self.locker_log,f"🔄 {pkg}: {out.strip()}\n")
         threading.Thread(target=_do,daemon=True).start()
 
-    # ═══════════════════════════════════════════════════
-    #  TAB: CMD HISTORY & FAVORITES
-    # ═══════════════════════════════════════════════════
-    def _tab_cmd_history(self):
-        frame=ttk.Frame(self.nb,style="Dark.TFrame"); self.nb.add(frame,text="📋 History")
-        tk.Label(frame,text="📋 Command History & Favorites",bg=BG,fg=GREEN,font=FONT_BIG).pack(pady=(8,4))
-        nb2=ttk.Notebook(frame); nb2.pack(fill="both",expand=True,padx=6,pady=4)
-        fh=ttk.Frame(nb2); nb2.add(fh,text="📜 History")
-        ch=tk.Frame(fh,bg=BG3,pady=4); ch.pack(fill="x",padx=6)
-        for txt,cmd,sty in [("🔄 Refresh",self._hist_refresh,"B.TButton"),
-                             ("▶ Run Selected",self._hist_run,"G.TButton"),
-                             ("⭐ Favorite",self._hist_fav,"Y.TButton"),
-                             ("🗑 Clear",self._hist_clear,"R.TButton")]:
-            self._btn(ch,txt,cmd,sty).pack(side="left",padx=4)
-        tf,self.hist_tree=self._make_tree(fh,["#","Command","Time","Result"],[40,350,120,100],height=14)
-        tf.pack(fill="both",expand=True,padx=6,pady=4)
-        ff=ttk.Frame(nb2); nb2.add(ff,text="⭐ Favorites")
-        fc=tk.Frame(ff,bg=BG3,pady=4); fc.pack(fill="x",padx=6)
-        self.fav_name_var=tk.StringVar(); self.fav_cmd_var=tk.StringVar()
-        for lbl,var,w in [("Name:",self.fav_name_var,14),("Command:",self.fav_cmd_var,32)]:
-            tk.Label(fc,text=lbl,bg=BG3,fg=TEXT,font=FONT).pack(side="left",padx=4)
-            tk.Entry(fc,textvariable=var,bg=PANEL,fg=TEXT,font=FONT,width=w,relief="flat").pack(side="left",padx=2)
-        for txt,cmd,sty in [("➕ Add",self._fav_add,"G.TButton"),
-                             ("▶ Run",self._fav_run,"B.TButton"),
-                             ("🗑 Del",self._fav_del,"R.TButton")]:
-            self._btn(fc,txt,cmd,sty).pack(side="left",padx=4)
-        tf2,self.fav_tree=self._make_tree(ff,["Name","Command","Category"],[150,300,100],height=10)
-        tf2.pack(fill="both",expand=True,padx=6,pady=4)
-        lf,self.hist_log=self._log_widget(frame); lf.pack(fill="x",padx=6,pady=4)
-        self._load_builtin_favorites()
 
-    def _load_builtin_favorites(self):
-        builtin=[("Battery Level","shell dumpsys battery | grep level","Battery"),
-                 ("Device Model","shell getprop ro.product.model","Info"),
-                 ("Android Version","shell getprop ro.build.version.release","Info"),
-                 ("WiFi IP","shell getprop dhcp.wlan0.ipaddress","Network"),
-                 ("RAM Info","shell cat /proc/meminfo | grep Mem","System"),
-                 ("Storage Info","shell df -h /data","Storage"),
-                 ("Running Procs","shell ps -A | head -20","System"),
-                 ("CPU Freq","shell cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq","CPU"),
-                 ("Temperature","shell dumpsys battery | grep temperature","Thermal"),
-                 ("Clear RAM","shell am kill-all","Action"),
-                 ("Screenshot","shell screencap -p /sdcard/ss.png","Action"),
-                 ("Screen Off","shell input keyevent 26","Display"),
-                 ("Wakeup","shell input keyevent 224","Display"),
-                 ("Enable WiFi","shell svc wifi enable","Network"),
-                 ("Disable WiFi","shell svc wifi disable","Network")]
-        self.cmd_favorites=[{"name":n,"cmd":c,"cat":cat} for n,c,cat in builtin]
-        self._fav_refresh()
-
-    def _hist_refresh(self):
-        self.hist_tree.delete(*self.hist_tree.get_children())
-        hf=os.path.join(os.path.dirname(os.path.abspath(__file__)),".megaadb_cmd_history")
-        if os.path.exists(hf):
-            try:
-                with open(hf, encoding="utf-8") as f: history=json.load(f)
-                for i,item in enumerate(reversed(history[-200:]),1):
-                    self.hist_tree.insert("","end",values=(i,item.get("cmd",""),
-                                          item.get("time",""),item.get("result","")[:40]))
-            except Exception: pass
-
-    def _hist_run(self):
-        sel=self.hist_tree.selection()
-        if not sel: return
-        cmd=str(self.hist_tree.item(sel[0])["values"][1])
-        parts=cmd.split(" ",1)
-        def _do():
-            out,err,_=self._adb(parts,timeout=30)
-            self._log(self.hist_log,(out or err or "done")+"\n")
-        threading.Thread(target=_do,daemon=True).start()
-
-    def _hist_fav(self):
-        sel=self.hist_tree.selection()
-        if not sel: return
-        cmd=str(self.hist_tree.item(sel[0])["values"][1])
-        name=simpledialog.askstring("⭐","Name for favorite:", parent=self.root)
-        if name:
-            self.cmd_favorites.append({"name":name,"cmd":cmd,"cat":"Custom"})
-            self._fav_refresh()
-
-    def _hist_clear(self):
-        if not messagebox.askyesno("🗑","Clear all history?"): return
-        hf=os.path.join(os.path.dirname(os.path.abspath(__file__)),".megaadb_cmd_history")
-        try: os.remove(hf)
-        except Exception: pass
-        self.hist_tree.delete(*self.hist_tree.get_children())
-
-    def _fav_add(self):
-        name=self.fav_name_var.get().strip(); cmd=self.fav_cmd_var.get().strip()
-        if not name or not cmd: messagebox.showwarning("⚠️","Name aur Command fill karo!"); return
-        self.cmd_favorites.append({"name":name,"cmd":cmd,"cat":"Custom"})
-        self._fav_refresh(); self.fav_name_var.set(""); self.fav_cmd_var.set("")
-
-    def _fav_run(self):
-        sel=self.fav_tree.selection()
-        if not sel: return
-        cmd=str(self.fav_tree.item(sel[0])["values"][1]); parts=cmd.split(" ",1)
-        def _do():
-            out,err,_=self._adb(parts,timeout=30)
-            self._log(self.hist_log,(out or err or "done")+"\n")
-        threading.Thread(target=_do,daemon=True).start()
-
-    def _fav_del(self):
-        sel=self.fav_tree.selection()
-        if not sel: return
-        name=self.fav_tree.item(sel[0])["values"][0]
-        self.cmd_favorites=[f for f in self.cmd_favorites if f["name"]!=name]
-        self._fav_refresh()
-
-    def _fav_refresh(self):
-        if hasattr(self,"fav_tree"):
-            self.fav_tree.delete(*self.fav_tree.get_children())
-            for f in self.cmd_favorites:
-                self.fav_tree.insert("","end",values=(f["name"],f["cmd"],f.get("cat","Custom")))
-
-    # ═══════════════════════════════════════════════════
-    #  TAB: WIFI ADB AUTO-CONNECT
-    # ═══════════════════════════════════════════════════
-    def _tab_wifi_connect(self):
-        frame=ttk.Frame(self.nb,style="Dark.TFrame"); self.nb.add(frame,text="📡 WiFi ADB")
-        tk.Label(frame,text="📡 WiFi ADB Auto-Connect",bg=BG,fg=GREEN,font=FONT_BIG).pack(pady=(8,4))
-        conn=tk.Frame(frame,bg=PANEL,padx=15,pady=10); conn.pack(fill="x",padx=8,pady=4)
-        r1=tk.Frame(conn,bg=PANEL); r1.pack(fill="x",pady=3)
-        tk.Label(r1,text="Device IP:",bg=PANEL,fg=TEXT,font=FONT_B,width=12,anchor="w").pack(side="left")
-        self.wifi_ip_var=tk.StringVar(value=self.wifi_last_ip or "192.168.1.")
-        tk.Entry(r1,textvariable=self.wifi_ip_var,bg=BG2,fg=TEXT,font=FONT,
-                 width=18,relief="flat",insertbackground=GREEN).pack(side="left",padx=4)
-        tk.Label(r1,text="Port:",bg=PANEL,fg=TEXT,font=FONT).pack(side="left",padx=(10,4))
-        self.wifi_port_var=tk.StringVar(value="5555")
-        tk.Entry(r1,textvariable=self.wifi_port_var,bg=BG2,fg=TEXT,font=FONT,
-                 width=6,relief="flat").pack(side="left")
-        r2=tk.Frame(conn,bg=PANEL); r2.pack(fill="x",pady=3)
-        self.wifi_remember_var=tk.BooleanVar(value=True)
-        tk.Checkbutton(r2,text="💾 Remember last IP",variable=self.wifi_remember_var,
-                       bg=PANEL,fg=TEXT,font=FONT,selectcolor=PANEL).pack(side="left")
-        btn_row=tk.Frame(frame,bg=BG3,pady=6); btn_row.pack(fill="x",padx=8)
-        for txt,cmd,sty in [("📡 Enable WiFi ADB",self._wifi_enable,"G.TButton"),
-                             ("🔗 Connect",self._wifi_connect,"G.TButton"),
-                             ("❌ Disconnect",self._wifi_disconnect,"R.TButton"),
-                             ("🔍 Auto-Find IP",self._wifi_auto_find,"B.TButton"),
-                             ("🔄 Reconnect",self._wifi_reconnect,"Y.TButton")]:
-            self._btn(btn_row,txt,cmd,sty).pack(side="left",padx=3)
-        self.wifi_conn_var=tk.StringVar(value="🔴 Not connected")
-        tk.Label(frame,textvariable=self.wifi_conn_var,bg=BG,fg=YELLOW,font=FONT_B).pack(pady=4)
-        hist_f=tk.Frame(frame,bg=BG2,padx=12,pady=6); hist_f.pack(fill="x",padx=8,pady=2)
-        tk.Label(hist_f,text="📋 Recent:",bg=BG2,fg=GREEN,font=FONT_B).pack(anchor="w")
-        self.wifi_hist_frame=tk.Frame(hist_f,bg=BG2); self.wifi_hist_frame.pack(fill="x",pady=4)
-        lf,self.wifi_log=self._log_widget(frame); lf.pack(fill="both",expand=True,padx=8,pady=4)
-        self._wifi_load_history_btns()
-
-    def _wifi_enable(self):
-        if not self._require_device(): return
-        def _do():
-            self._start_prog()
-            out,_,_=self._adb(["tcpip","5555"],timeout=10)
-            self._log(self.wifi_log,f"📡 {out}\n")
-            out2,_,_=self._adb(["shell","getprop dhcp.wlan0.ipaddress"],timeout=8)
-            ip=out2.strip()
-            if ip:
-                self.root.after(0,lambda:self.wifi_ip_var.set(ip))
-                self._log(self.wifi_log,f"  📱 IP: {ip}\n  Now disconnect USB and click Connect.\n",SUCCESS)
-            else: self._log(self.wifi_log,"  ⚠️  IP not found. Check WiFi.\n",WARNING)
-            self._stop_prog()
-        threading.Thread(target=_do,daemon=True).start()
-
-    def _wifi_connect(self):
-        ip=self.wifi_ip_var.get().strip(); port=self.wifi_port_var.get().strip()
-        if not ip: messagebox.showwarning("⚠️","IP address enter karo!"); return
-        if self.wifi_remember_var.get(): self._wifi_save_ip(ip)
-        def _do():
-            self._start_prog()
-            self._log(self.wifi_log,f"🔗 Connecting {ip}:{port}...\n",GREEN)
-            r=subprocess.run([ADB_PATH,"connect",f"{ip}:{port}"],capture_output=True,text=True,timeout=15,
-                creationflags=_NO_WINDOW)
-            out=(r.stdout or r.stderr).strip()
-            ok="connected" in out.lower()
-            self._log(self.wifi_log,f"  {'✅' if ok else '❌'} {out}\n",SUCCESS if ok else RED)
-            self.root.after(0,lambda:self.wifi_conn_var.set(
-                f"{'🟢 Connected' if ok else '🔴 Failed'}: {ip}:{port}"))
-            if ok: self._refresh_devices()
-            self._stop_prog()
-        threading.Thread(target=_do,daemon=True).start()
-
-    def _wifi_disconnect(self):
-        ip=self.wifi_ip_var.get().strip(); port=self.wifi_port_var.get().strip()
-        def _do():
-            r=subprocess.run([ADB_PATH,"disconnect",f"{ip}:{port}"],capture_output=True,text=True,timeout=10,
-                creationflags=_NO_WINDOW)
-            self._log(self.wifi_log,f"❌ {r.stdout.strip()}\n",YELLOW)
-            self.root.after(0,lambda:self.wifi_conn_var.set("🔴 Disconnected"))
-        threading.Thread(target=_do,daemon=True).start()
-
-    def _wifi_auto_find(self):
-        def _do():
-            self._start_prog()
-            import socket
-            self._log(self.wifi_log,"🔍 Scanning network for ADB devices...\n",GREEN)
-            try: local=socket.gethostbyname(socket.gethostname())
-            except Exception: local="192.168.1.1"
-            base=".".join(local.split(".")[:3])
-            self._log(self.wifi_log,f"  Scanning {base}.1-254:5555...\n",YELLOW)
-            found=[]
-            for i in range(1,255):
-                if len(found)>=3: break
-                ip=f"{base}.{i}"
-                try:
-                    s=socket.socket(socket.AF_INET,socket.SOCK_STREAM)
-                    s.settimeout(0.25)
-                    if s.connect_ex((ip,5555))==0:
-                        found.append(ip)
-                        self._log(self.wifi_log,f"  ✅ Found: {ip}:5555\n",SUCCESS)
-                    s.close()
-                except Exception: pass
-            if found: self.root.after(0,lambda:self.wifi_ip_var.set(found[0]))
-            self._log(self.wifi_log,
-                f"{'✅ '+str(len(found))+' device(s) found!' if found else '❌ No devices found.'}\n",
-                SUCCESS if found else RED)
-            self._stop_prog()
-        threading.Thread(target=_do,daemon=True).start()
-
-    def _wifi_reconnect(self):
-        ip=self.wifi_last_ip or self.wifi_ip_var.get().strip()
-        if ip: self.wifi_ip_var.set(ip); self._wifi_connect()
-
-    def _wifi_save_ip(self, ip):
-        try:
-            hf=os.path.join(os.path.dirname(os.path.abspath(__file__)),".megaadb_wifi_hist")
-            hist=[]
-            if os.path.exists(hf):
-                with open(hf, encoding="utf-8") as f: hist=json.load(f)
-            if ip not in hist: hist.insert(0,ip)
-            hist=hist[:10]
-            with open(hf, "w", encoding="utf-8") as f: json.dump(hist,f)
-            self.root.after(0,self._wifi_load_history_btns)
-        except Exception: pass
-
-    def _wifi_load_history_btns(self):
-        if not hasattr(self,"wifi_hist_frame"): return
-        for w in self.wifi_hist_frame.winfo_children(): w.destroy()
-        try:
-            hf=os.path.join(os.path.dirname(os.path.abspath(__file__)),".megaadb_wifi_hist")
-            if os.path.exists(hf):
-                with open(hf, encoding="utf-8") as f: hist=json.load(f)
-                for ip in hist[:8]:
-                    self._btn(self.wifi_hist_frame,ip,
-                              lambda i=ip:(self.wifi_ip_var.set(i),self._wifi_connect()),
-                              "B.TButton").pack(side="left",padx=3)
-        except Exception: pass
 
     # ═══════════════════════════════════════════════════
     #  TAB: WEB REMOTE
