@@ -45,6 +45,8 @@ class CellRadarTabMixin(TabMixinBase):
 
         self._btn(ctrl, "🔄 Scan Now",
                   lambda: self._cr_scan(), "B.TButton").pack(side="left", padx=2)
+        self._btn(ctrl, "🔑 Fix Permissions",
+                  lambda: self._cr_grant_perms(), "Y.TButton").pack(side="left", padx=2)
         tk.Checkbutton(ctrl, text="Auto-scan", variable=self.cr_running,
                        bg=BG3, fg=GREEN, selectcolor=BG3,
                        activebackground=BG3, font=FONT_B).pack(side="left", padx=6)
@@ -100,6 +102,7 @@ class CellRadarTabMixin(TabMixinBase):
         self._cr_items = []
         self._cr_sweep_angle = 0
         self._cr_draw()
+        self._cr_grant_perms()
         self._cr_loop()
 
     def _cr_loop(self):
@@ -116,6 +119,25 @@ class CellRadarTabMixin(TabMixinBase):
             if hasattr(self, "cr_canvas") and self.cr_canvas.winfo_exists():
                 self.root.after(max(50, ms), self._cr_loop)
         except Exception: pass
+
+    def _cr_grant_perms(self):
+        def _do():
+            perms = [
+                "android.permission.READ_PHONE_STATE",
+                "android.permission.ACCESS_FINE_LOCATION",
+                "android.permission.ACCESS_COARSE_LOCATION",
+                "android.permission.BLUETOOTH_SCAN",
+                "android.permission.BLUETOOTH_CONNECT",
+            ]
+            ok = []
+            for p in perms:
+                _, _, rc = self._adb(["shell", "pm", "grant", "com.android.shell", p], timeout=8)
+                if rc == 0:
+                    ok.append(p.split(".")[-1])
+            self._log(self.cr_log,
+                      f"🔑 Permissions granted: {', '.join(ok) or 'none (may need root or Android ≤9)'}\n",
+                      GREEN)
+        threading.Thread(target=_do, daemon=True).start()
 
     def _cr_scan(self):
         def _do():
