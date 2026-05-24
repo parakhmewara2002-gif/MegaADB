@@ -1,6 +1,19 @@
-# MegaADB Ultra Pro
+<p align="center">
+  <img src="assets/logo_256.png" alt="MegaADB logo" width="200">
+</p>
 
-> **All-in-one Android device management toolkit** — 47 tabs covering everything from basic ADB to advanced forensics, firmware flashing, antivirus scanning, and AI-powered diagnostics.
+<h1 align="center">MegaADB Ultra Pro</h1>
+
+<p align="center">
+  <strong>Universal Android device management toolkit</strong><br>
+  91 tabs · Windows · Linux · macOS · MIT licensed<br>
+  <a href="https://uggamer.github.io/megaadb/">🌐 Landing page</a> ·
+  <a href="https://github.com/uggamer/megaadb/releases/latest">⬇ Download</a> ·
+  <a href="CHANGELOG.md">📜 Changelog</a> ·
+  <a href="CONTRIBUTING.md">🤝 Contribute</a>
+</p>
+
+> **All-in-one Android device management toolkit** — 91 tabs covering everything from basic ADB to advanced forensics, firmware flashing, antivirus scanning, and AI-powered diagnostics.
 
 [![CI](https://github.com/uggamer/megaadb/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/uggamer/megaadb/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)

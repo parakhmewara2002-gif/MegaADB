@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MegaADB Ultra Pro — Universal Android device toolkit</title>
+<meta name="description" content="91-tab Tkinter GUI for ADB, fastboot, flashing, forensics, root, AI diagnostics. Windows / Linux / macOS.">
+<meta property="og:title" content="MegaADB Ultra Pro">
+<meta property="og:description" content="91-tab Android device toolkit — flashing, repair, AI, forensics, cloud, antivirus.">
+<meta property="og:image" content="logo_512.png">
+<meta name="theme-color" content="#0a0e1a">
+<link rel="icon" type="image/png" sizes="256x256" href="logo_256.png">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<header class="hero">
+  <div class="bg-grid"></div>
+  <div class="hero-content">
+    <img src="logo.svg" alt="MegaADB logo" class="logo" width="180" height="180">
+    <h1>MegaADB <span class="accent">Ultra Pro</span></h1>
+    <p class="tagline">Universal Android device management toolkit</p>
+    <p class="subtag">91 tabs · 28k → 1.3k line refactor · MIT licensed · Windows · Linux · macOS</p>
+
+    <div class="hero-cta">
+      <a class="btn btn-primary" href="https://github.com/uggamer/megaadb/releases/latest">⬇ Download latest</a>
+      <a class="btn btn-secondary" href="https://github.com/uggamer/megaadb">View on GitHub</a>
+    </div>
+
+    <div class="badges">
+      <img src="https://img.shields.io/github/v/release/uggamer/megaadb?style=flat-square&color=00f0ff" alt="release">
+      <img src="https://github.com/uggamer/megaadb/actions/workflows/ci.yml/badge.svg" alt="CI">
+      <img src="https://img.shields.io/badge/license-MIT-a960ee?style=flat-square" alt="license">
+      <img src="https://img.shields.io/badge/python-3.8+-ff3cac?style=flat-square" alt="python">
+    </div>
+  </div>
+</header>
+
+<section class="downloads">
+  <h2>⬇ Get the right build</h2>
+  <div class="dl-grid">
+    <a href="https://github.com/uggamer/megaadb/releases/latest" class="dl-card">
+      <span class="dl-icon">🪟</span>
+      <h3>Windows 10 / 11</h3>
+      <code>MegaADB_V7_K3AI_UGGAMER.exe</code>
+      <p>Double-click to run. No Python needed.</p>
+    </a>
+    <a href="https://github.com/uggamer/megaadb/releases/latest" class="dl-card">
+      <span class="dl-icon">🐧</span>
+      <h3>Linux x86_64</h3>
+      <code>MegaADB-x86_64.AppImage</code>
+      <p><code>chmod +x</code> then run. Works on Ubuntu/Fedora/Arch.</p>
+    </a>
+    <a href="https://github.com/uggamer/megaadb/releases/latest" class="dl-card">
+      <span class="dl-icon">🍎</span>
+      <h3>macOS 10.13+</h3>
+      <code>MegaADB-macos.zip</code>
+      <p>Unzip, drag <code>MegaADB.app</code> to Applications.</p>
+    </a>
+    <a href="https://pypi.org/project/megaadb/" class="dl-card">
+      <span class="dl-icon">🐍</span>
+      <h3>pip install</h3>
+      <code>pip install megaadb</code>
+      <p>Run <code>python -m megaadb</code> after install.</p>
+    </a>
+  </div>
+</section>
+
+<section class="features">
+  <h2>🌟 What's inside</h2>
+
+  <div class="feat-grid">
+    <div class="feat">
+      <span class="feat-icon">🔥</span>
+      <h3>Universal Flashing</h3>
+      <p>Samsung Heimdall, Qualcomm EDL, MediaTek BROM, Pixel fastboot, Magisk patcher, OTA. Auto-detects format and picks the right flasher.</p>
+    </div>
+    <div class="feat">
+      <span class="feat-icon">🛠</span>
+      <h3>Repair Shop</h3>
+      <p>FRP bypass, pattern reset, IMEI tools, Knox check, brand-specific guides (Samsung/Xiaomi/Huawei/Vivo), customer jobs, invoice generator.</p>
+    </div>
+    <div class="feat">
+      <span class="feat-icon">🛡</span>
+      <h3>Security &amp; Forensics</h3>
+      <p>Stalkerware detector (20+ signatures), PC AntiVirus integration, forensics extraction, tracker scanner, permission audit.</p>
+    </div>
+    <div class="feat">
+      <span class="feat-icon">🧠</span>
+      <h3>AI-Powered</h3>
+      <p>Multi-provider AI (Anthropic, OpenAI, …) for logcat summaries, error auto-fix, APK explain, voice commands (Whisper), symptom diagnose.</p>
+    </div>
+    <div class="feat">
+      <span class="feat-icon">📊</span>
+      <h3>Pro Diagnostics</h3>
+      <p>Per-app profiler (FPS/CPU/RAM/network/wakelocks), thermal graphs, battery cycle history, hardware test grid, live net monitor.</p>
+    </div>
+    <div class="feat">
+      <span class="feat-icon">🪞</span>
+      <h3>Power Tools</h3>
+      <p>Scrcpy Pro with audio, dual-pane file manager, multi-device farm, encrypted backup with cloud upload, automation rules, web remote.</p>
+    </div>
+  </div>
+
+  <p class="all-tabs">
+    …and <strong>85 more tabs</strong> covering apps, ROMs, root, modules, network, comms, drivers, build tools, and more.
+    <a href="https://github.com/uggamer/megaadb#readme">See full list →</a>
+  </p>
+</section>
+
+<section class="install">
+  <h2>⚡ Quick install from source</h2>
+  <pre><code>git clone https://github.com/uggamer/megaadb
+cd megaadb
+pip install -r requirements.txt
+python MegaADB_V7_ULTRA_PRO.py</code></pre>
+
+  <p>Or use the dev Makefile:</p>
+  <pre><code>make deps-dev   # editable install with dev extras
+make run        # launch GUI
+make test       # pytest
+make exe        # build .exe / Linux ELF
+make appimage   # build Linux AppImage</code></pre>
+</section>
+
+<section class="why">
+  <h2>🏗 Why MegaADB?</h2>
+  <div class="why-grid">
+    <div>
+      <h3>91 tabs, one window</h3>
+      <p>Stop juggling 12 separate tools. One GUI replaces scrcpy launcher, Heimdall, mtkclient, edl.py, FRP tools, APK decompilers, logcat viewers, file managers, …</p>
+    </div>
+    <div>
+      <h3>Modular &amp; tested</h3>
+      <p>Refactored from a 28k-line single file into a clean <code>src/megaadb/</code> package across 91 mixin modules with a pytest suite + CI on Python 3.9–3.12.</p>
+    </div>
+    <div>
+      <h3>Cross-platform</h3>
+      <p>Pure Python + Tkinter. Runs on Windows, Linux, macOS, WSL2. Pre-built binaries for all three from GitHub Actions.</p>
+    </div>
+    <div>
+      <h3>Open source</h3>
+      <p>MIT licensed. No telemetry. No phone-home. AI keys are stored locally and encrypted. Auto-Fix's network paths can be disabled.</p>
+    </div>
+  </div>
+</section>
+
+<section class="warnings">
+  <h2>⚠ Use responsibly</h2>
+  <ul>
+    <li><strong>Flashing</strong> (EDL / MTK / Samsung / Universal Flasher) can permanently brick a device — always backup first.</li>
+    <li><strong>Forensics</strong> features are for devices you own or are authorised to service.</li>
+    <li><strong>FRP bypass</strong> should only be done with proof of ownership.</li>
+    <li><strong>Stalkerware Detector</strong> is defensive — scan your own phone.</li>
+  </ul>
+</section>
+
+<footer>
+  <div class="footer-content">
+    <div>
+      <strong>MegaADB Ultra Pro</strong> · built by <a href="https://github.com/uggamer">UGGAMER</a>
+      <br>MIT licensed · v7.17.0 · 2026
+    </div>
+    <nav>
+      <a href="https://github.com/uggamer/megaadb">GitHub</a>
+      <a href="https://github.com/uggamer/megaadb/issues">Issues</a>
+      <a href="https://github.com/uggamer/megaadb/blob/main/CHANGELOG.md">Changelog</a>
+      <a href="https://github.com/uggamer/megaadb/blob/main/CONTRIBUTING.md">Contribute</a>
+      <a href="https://github.com/uggamer/megaadb/blob/main/SECURITY.md">Security</a>
+    </nav>
+  </div>
+</footer>
+
+</body>
+</html>

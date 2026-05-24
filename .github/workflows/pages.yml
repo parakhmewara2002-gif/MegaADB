@@ -1,0 +1,55 @@
+name: GitHub Pages
+
+# Deploys the docs/ landing page (plus the assets/ logos it references)
+# to GitHub Pages on every push to main. Also runs on demand.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "docs/**"
+      - "assets/logo*.png"
+      - "assets/logo.svg"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Don't cancel an in-progress deploy with a new push — Pages can't
+# safely handle concurrent deploys.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Assemble site (docs/ + asset copies)
+        run: |
+          mkdir -p _site
+          cp -r docs/. _site/
+          # Pull in the logo SVG and the raster sizes the landing page uses
+          cp assets/logo.svg _site/
+          cp assets/logo_256.png _site/
+          cp assets/logo_512.png _site/
+          ls -lh _site/
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
