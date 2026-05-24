@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "megaadb"
-version = "7.18.3"
+version = "7.18.4"
 description = "MegaADB Ultra Pro — Universal Android device management toolkit (47 tabs: flash, forensics, repair, AI, cloud, dev tools, antivirus, file manager)"
 readme = "README.md"
 license = {file = "LICENSE"}
