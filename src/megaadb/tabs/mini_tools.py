@@ -152,7 +152,7 @@ class MiniToolsTabMixin(TabMixinBase):
         self._log(self.mn_log, f"📳 {pattern}ms\n", YELLOW)
 
     def _mn_nfc_status(self):
-        out, _, _ = self._adb(["shell", "dumpsys", "nfc", "|", "head", "-30"], timeout=10)
+        out, _, _ = self._shell("dumpsys nfc 2>/dev/null | head -30")
         self._log(self.mn_log, "📡 NFC:\n" + (out or "(disabled/not present)") + "\n", BLUE)
 
     def _mn_rip_apk(self):

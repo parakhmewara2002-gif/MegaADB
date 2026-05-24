@@ -100,7 +100,7 @@ class StoragePrivacyTabMixin(TabMixinBase):
     def _sp_top_dirs(self):
         def _do():
             self._start_prog()
-            out, _, _ = self._adb(["shell","du","-h","/sdcard","|","sort","-hr","|","head","-20"], timeout=120)
+            out, _, _ = self._shell("du -h /sdcard 2>/dev/null | sort -hr | head -20", timeout=120)
             self._log(self.sp_log, "🔍 Top 20:\n" + (out or "(empty)") + "\n", BLUE)
             self._stop_prog()
         threading.Thread(target=_do, daemon=True).start()
@@ -214,7 +214,7 @@ ON PC:
             results = {}
             for p in pkgs[:30]:
                 self._log(self.sp_log, f"🔍 {p}...\n", SUBTEXT)
-                cls, _, _ = self._adb(["shell","dumpsys","package",p,"|","grep","-i","tracker\\|analytic\\|firebase\\|ad"], timeout=15)
+                cls, _, _ = self._shell(f"dumpsys package {p} | grep -i 'tracker\\|analytic\\|firebase\\|ad'", timeout=15)
                 found = []
                 for tname, sig in trackers:
                     if sig.lower() in (cls or "").lower():
@@ -243,7 +243,7 @@ ON PC:
             out, _, _ = self._adb(["shell","pm","list","packages","-3"], timeout=15)
             pkgs = [p.replace("package:","").strip() for p in out.splitlines() if "package:" in p]
             for p in pkgs[:50]:
-                perm_out, _, _ = self._adb(["shell","dumpsys","package",p,"|","grep","permission"], timeout=15)
+                perm_out, _, _ = self._shell(f"dumpsys package {p} | grep permission", timeout=15)
                 found = [d.split(".")[-1] for d in dangerous if d in perm_out]
                 if len(found) >= 3:
                     self._log(self.sp_log, f"⚠ {p} ({len(found)}): {', '.join(found)}\n", RED)
@@ -253,7 +253,7 @@ ON PC:
 
     def _sp_mic_cam_log(self):
         def _do():
-            out, _, _ = self._adb(["shell","dumpsys","appops","|","grep","-A2","CAMERA\\|RECORD_AUDIO"], timeout=15)
+            out, _, _ = self._shell("dumpsys appops | grep -A2 'CAMERA\\|RECORD_AUDIO'", timeout=15)
             self._log(self.sp_log, "🎤 Mic/Cam ops (recent):\n" + (out or "(empty)") + "\n", BLUE)
         threading.Thread(target=_do, daemon=True).start()
 

@@ -115,7 +115,7 @@ class TvWatchIotTabMixin(TabMixinBase):
         self._log(self.tvw_log, "🔋 Watch:\n" + (out or "") + "\n", BLUE)
 
     def _tvw_watch_hr(self):
-        out, _, _ = self._adb(["shell", "dumpsys", "sensorservice", "|", "grep", "-i", "heart"], timeout=15)
+        out, _, _ = self._shell("dumpsys sensorservice | grep -i heart", timeout=15)
         self._log(self.tvw_log, "📊 HRM sensor:\n" + (out or "(not found)") + "\n", PURPLE)
 
     def _tvw_wear_guide(self):

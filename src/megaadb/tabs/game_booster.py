@@ -88,8 +88,7 @@ class GameBoosterTabMixin(TabMixinBase):
             for prop in ("ro.hardware.vulkan", "ro.opengles.version", "ro.vendor.qti.gpu", "ro.hardware.egl"):
                 o, _, _ = self._adb(["shell", "getprop", prop], timeout=5)
                 self._log(self.gb_log, f"  {prop}: {o.strip() or '?'}\n")
-            out, _, _ = self._adb(["shell", "dumpsys", "SurfaceFlinger", "|", "grep", "-i",
-                                    "gles\\|gpu\\|vendor"], timeout=10)
+            out, _, _ = self._shell("dumpsys SurfaceFlinger | grep -i 'gles\\|gpu\\|vendor'", timeout=10)
             self._log(self.gb_log, "\n" + (out or "(empty)")[:1000] + "\n", BLUE)
         threading.Thread(target=_do, daemon=True).start()
 

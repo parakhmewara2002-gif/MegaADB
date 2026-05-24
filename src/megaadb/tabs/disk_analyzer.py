@@ -195,7 +195,7 @@ class DiskAnalyzerTabMixin(TabMixinBase):
                     type_out, _, _ = self._adb(["shell","[","-d", child_path, "]"," && echo D || echo F"], timeout=5)
                     is_dir = "D" in (type_out or "")
                     if is_dir:
-                        cnt_out, _, _ = self._adb(["shell","find",child_path,"-type","f","|","wc","-l"], timeout=120)
+                        cnt_out, _, _ = self._shell(f"find {child_path} -type f | wc -l", timeout=120)
                         try: fc = int(cnt_out.strip())
                         except: fc = 0
                     else:
@@ -207,7 +207,7 @@ class DiskAnalyzerTabMixin(TabMixinBase):
                 self.da_status.set(f"✅ {len(results)} items, {self._fmt_bytes(self._da_total_size)} total")
                 # Top files
                 self.da_status.set("🔍 Finding top 50 files...")
-                out2, _, _ = self._adb(["shell","find",path,"-type","f","-printf","%s|%T+|%p\\n","|","sort","-rn","|","head","-50"], timeout=180)
+                out2, _, _ = self._shell(f"find {path} -type f -printf '%s|%T+|%p\\n' | sort -rn | head -50", timeout=180)
                 self.root.after(0, lambda: self._da_render_topfiles(out2))
                 # By extension
                 self.da_status.set("🔤 Extension breakdown...")
@@ -281,7 +281,7 @@ class DiskAnalyzerTabMixin(TabMixinBase):
         def _do():
             suggestions = []
             # 1. Caches inside /sdcard/Android/data/*/cache
-            out, _, _ = self._adb(["shell","du","-sh","/sdcard/Android/data/*/cache","2>/dev/null","|","sort","-hr","|","head","-20"], timeout=120)
+            out, _, _ = self._shell("du -sh /sdcard/Android/data/*/cache 2>/dev/null | sort -hr | head -20", timeout=120)
             if out and out.strip():
                 suggestions.append("📦 App caches (deletable, safe):\n" + out)
             # 2. Thumbnails
@@ -293,11 +293,11 @@ class DiskAnalyzerTabMixin(TabMixinBase):
             if out and out.strip():
                 suggestions.append("\n💬 WhatsApp DB backups:\n" + out)
             # 4. Downloads
-            out, _, _ = self._adb(["shell","find","/sdcard/Download","-type","f","-mtime","+90","-printf","%s %p\\n","|","sort","-rn","|","head","-10"], timeout=60)
+            out, _, _ = self._shell("find /sdcard/Download -type f -mtime +90 -printf '%s %p\\n' | sort -rn | head -10", timeout=60)
             if out and out.strip():
                 suggestions.append("\n📥 Old downloads (>90 days):\n" + out)
             # 5. Empty folders
-            out, _, _ = self._adb(["shell","find","/sdcard","-type","d","-empty","|","head","-20"], timeout=60)
+            out, _, _ = self._shell("find /sdcard -type d -empty | head -20", timeout=60)
             if out and out.strip():
                 suggestions.append("\n📁 Empty folders:\n" + out)
             text = "\n".join(suggestions) if suggestions else "(scan didn't find obvious cleanup targets)"

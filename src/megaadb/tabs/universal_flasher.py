@@ -433,7 +433,7 @@ class UniversalFlasherTabMixin(TabMixinBase):
             # Battery + chipset if possible
             extra = []
             if mode == "adb":
-                bl, _, _ = self._adb(["shell","dumpsys","battery","|","grep","level"], timeout=8)
+                bl, _, _ = self._shell("dumpsys battery | grep level", timeout=8)
                 ch, _, _ = self._adb(["shell","getprop","ro.product.cpu.abi"], timeout=8)
                 soc, _, _ = self._adb(["shell","getprop","ro.board.platform"], timeout=8)
                 extra.append(f"Battery: {bl.strip() or '?'}")

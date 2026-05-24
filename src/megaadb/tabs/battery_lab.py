@@ -112,8 +112,7 @@ class BatteryLabTabMixin(TabMixinBase):
         def _do():
             samples = []
             for _ in range(5):
-                out, _, _ = self._adb(["shell", "dumpsys", "battery", "|", "grep", "-E",
-                                        "voltage|current"], timeout=8)
+                out, _, _ = self._shell("dumpsys battery | grep -E 'voltage|current'", timeout=8)
                 v = re.search(r"voltage:\s*(\d+)", out or "")
                 i = re.search(r"current now:\s*(-?\d+)", out or "")
                 if v and i:

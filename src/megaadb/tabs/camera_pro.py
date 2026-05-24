@@ -66,7 +66,7 @@ class CameraProTabMixin(TabMixinBase):
         self._log(self.cp_log, f"🔦 Torch {'ON' if on else 'OFF'}\n", YELLOW if on else SUBTEXT)
 
     def _cp_hal_info(self):
-        out, _, _ = self._adb(["shell", "getprop", "|", "grep", "-i", "camera"], timeout=10)
+        out, _, _ = self._shell("getprop | grep -i camera", timeout=10)
         self._show_popup("📋 Camera HAL props", out or "(empty)")
 
     def _cp_char_dump(self):

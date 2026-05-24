@@ -109,7 +109,7 @@ class ProfilerTabMixin(TabMixinBase):
 
         def _do():
             self._start_prog()
-            out, _, _ = self._adb(["shell", "top", "-n", "1", "-b", "|", "grep", pkg], timeout=15)
+            out, _, _ = self._shell(f"top -n 1 -b | grep {pkg}", timeout=15)
             self._log(self.pf_log, f"📊 CPU+RAM for {pkg}:\n{out or '(not running)'}\n", BLUE)
             self._stop_prog()
         threading.Thread(target=_do, daemon=True).start()
@@ -126,7 +126,7 @@ class ProfilerTabMixin(TabMixinBase):
         pkg = self.pf_pkg.get().strip()
 
         def _do():
-            out, _, _ = self._adb(["shell", "dumpsys", "netstats", "|", "grep", "-A", "5", pkg], timeout=15)
+            out, _, _ = self._shell(f"dumpsys netstats | grep -A 5 {pkg}", timeout=15)
             self._log(self.pf_log, f"🌐 Net for {pkg}:\n{out or '(no data)'}\n", BLUE)
         threading.Thread(target=_do, daemon=True).start()
 
@@ -138,7 +138,7 @@ class ProfilerTabMixin(TabMixinBase):
 
     def _pf_wakelocks(self):
         def _do():
-            out, _, _ = self._adb(["shell", "dumpsys", "power", "|", "grep", "-A", "30", "Wake Locks"], timeout=15)
+            out, _, _ = self._shell("dumpsys power | grep -A 30 'Wake Locks'", timeout=15)
             self._log(self.pf_log, f"⏰ Wakelocks:\n{(out or '')[:3000]}\n", RED)
         threading.Thread(target=_do, daemon=True).start()
 
@@ -153,8 +153,7 @@ class ProfilerTabMixin(TabMixinBase):
         def _loop():
             while self._pf_live_running:
                 pkg = self.pf_pkg.get().strip()
-                out, _, _ = self._adb(["shell", "top", "-n", "1", "-b", "|", "grep", "-E", "Mem:|" + pkg],
-                                       timeout=15)
+                out, _, _ = self._shell(f"top -n 1 -b | grep -E 'Mem:|{pkg}'", timeout=15)
                 cpum = re.search(rf"{re.escape(pkg)}.*?(\d+)%", out or "")
                 memm = re.search(rf"{re.escape(pkg)}.*?(\d+)K", out or "")
                 cpu = int(cpum.group(1)) if cpum else 0

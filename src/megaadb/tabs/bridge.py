@@ -88,8 +88,7 @@ class BridgeTabMixin(TabMixinBase):
         def _loop():
             last_sig = ""
             while self._bg_notif_running:
-                out, _, _ = self._adb(["shell", "dumpsys", "notification", "--noredact", "|", "head", "-60"],
-                                       timeout=10)
+                out, _, _ = self._shell("dumpsys notification --noredact | head -60", timeout=10)
                 if out and out != last_sig:
                     for line in (out or "").splitlines():
                         if "NotificationRecord" in line:

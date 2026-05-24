@@ -94,7 +94,7 @@ class DeviceFarmTabMixin(TabMixinBase):
                         def _load(s=serial, v=info_var):
                             try:
                                 m, _, _ = self._adb(["-s", s, "shell", "getprop", "ro.product.model"], timeout=8)
-                                b, _, _ = self._adb(["-s", s, "shell", "dumpsys", "battery", "|", "grep", "level"],
+                                b, _, _ = self._adb(["-s", s, "shell", "dumpsys battery | grep level"],
                                                      timeout=8)
                                 v.set(f"{m.strip()}\n{b.strip()}")
                             except Exception:

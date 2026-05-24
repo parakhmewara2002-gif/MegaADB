@@ -95,7 +95,7 @@ class NetMonitorTabMixin(TabMixinBase):
                 f"📱 Mobile RX/TX: {self._fmt_bytes(mob_rx)} / {self._fmt_bytes(mob_tx)}")
             out3, _, _ = self._adb(["shell","cat","/proc/net/xt_qtaguid/stats"], timeout=15)
             if not out3 or "No such" in out3:
-                out3, _, _ = self._adb(["shell","dumpsys","netstats","detail","|","head","-300"], timeout=15)
+                out3, _, _ = self._shell("dumpsys netstats detail | head -300", timeout=15)
             uid_stats = {}
             for line in (out3 or "").splitlines():
                 parts = line.split()

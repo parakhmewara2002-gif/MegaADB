@@ -82,7 +82,7 @@ class DisplayLabTabMixin(TabMixinBase):
         self._log(self.dl_log, f"🔄 Refresh → {hz}Hz\n", GREEN)
 
     def _dl_show_modes(self):
-        out, _, _ = self._adb(["shell", "dumpsys", "display", "|", "grep", "-i", "mode\\|fps\\|hz"], timeout=10)
+        out, _, _ = self._shell("dumpsys display | grep -i 'mode\\|fps\\|hz'", timeout=10)
         self._show_popup("🔄 Display modes", out or "(empty)")
 
     def _dl_set_res(self):

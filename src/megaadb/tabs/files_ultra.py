@@ -576,7 +576,7 @@ class FilesUltraTabMixin(TabMixinBase):
                 out, _, _ = self._adb(["shell","find",path,"-type","f","-size","+50M","-printf","%s %p\\n"], timeout=120)
                 results = sorted((out or "").splitlines(), key=lambda l: -int(l.split(maxsplit=1)[0] or 0))[:200]
             elif kind == "duplicates":
-                out, _, _ = self._adb(["shell","find",path,"-type","f","-size","+500k","-exec","md5sum","{}","\\;","|","sort"], timeout=600)
+                out, _, _ = self._shell(f"find {path} -type f -size +500k -exec md5sum {{}} \\; | sort", timeout=600)
                 # group by hash
                 from collections import defaultdict
                 groups = defaultdict(list)

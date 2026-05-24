@@ -117,7 +117,7 @@ class StalkerwareTabMixin(TabMixinBase):
         sus_perms = ["READ_SMS", "RECORD_AUDIO", "CAMERA",
                       "ACCESS_FINE_LOCATION", "BIND_ACCESSIBILITY_SERVICE"]
         for p in pkgs[:80]:
-            o, _, _ = self._adb(["shell", "dumpsys", "package", p, "|", "grep", "permission"], timeout=12)
+            o, _, _ = self._shell(f"dumpsys package {p} | grep permission", timeout=12)
             n = sum(1 for s in sus_perms if s in (o or ""))
             if n >= 4:
                 self._log(self.sw_log, f"  ⚠ {p} ({n}/5 dangerous combo)\n", ORANGE)
