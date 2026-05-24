@@ -12,12 +12,12 @@
 | | Count | Notes |
 |---|---|---|
 | **Total tabs** in original app | 91 (47 baseline + 44 added in v7.1-v7.17) | |
-| **Extracted to package** | 28 | `src/megaadb/tabs/*.py` |
-| **Remaining in main file** | **63** | Mixed batch |
-| **Main file lines** | 24,465 (was 28,164) | |
+| **Extracted to package** | 33 | `src/megaadb/tabs/*.py` |
+| **Remaining in main file** | **58** | Mixed batch |
+| **Main file lines** | 23,768 (was 28,164) | |
 
 ```
-Progress: █████████            31% of total tabs extracted
+Progress: ██████████           36% of total tabs extracted
 ```
 
 ---
@@ -152,14 +152,15 @@ git commit -m "refactor(phase-2B): extract <name> tab (<NEW_COUNT> of 91 — <PC
 
 ## 📋 Remaining 68 tabs (alphabetical)
 
-### Already extracted ✅ (28 tabs in `src/megaadb/tabs/`)
-automation, apk_builder, apk_re, autofix_center, backup_pro, battery_lab,
-bridge, camera_pro, device_farm, device_info, display_lab, game_booster,
-magisk_patcher, mini_tools, multi_transfer, notes, notif_history,
+### Already extracted ✅ (33 tabs in `src/megaadb/tabs/`)
+automation, apk_builder, apk_re, autofix_center, backup_pro, battery,
+battery_lab, bridge, camera_pro, dashboard, device_farm, device_info,
+display, display_lab, game_booster, magisk_patcher, mini_tools,
+multi_device, multi_transfer, network, notes, notif_history,
 performance, phone_servers, profiler, scrcpy_pro, security, split_apk,
 stalkerware, thermal, tutorial, tv_watch_iot, webhook
 
-### Remaining ⏳ (63 tabs)
+### Remaining ⏳ (58 tabs)
 
 #### Original baseline (44 tabs from v7.0 — mostly small-medium, 50-200 lines each)
 
@@ -170,14 +171,11 @@ app_locker        — Per-app lock UI
 apps              — App manager (install/uninstall/launch)
 auto_backup       — Scheduled backups
 backup_restore    — Basic backup tab (the older one)
-battery           — Basic battery info (the older one)
 bootloader        — Bootloader unlock guide + actions
 bulk_apk          — Mass APK installer
 cmd_history       — Command history
 crash_analyzer    — App crash debugger + AI
-dashboard         — Overview screen (built early — visible on startup)
 device_cloner     — Device cloner tab
-display           — Basic display info (the older one)
 driver_install    — USB driver installer guide
 exe_builder       — PyInstaller builder
 file_explorer     — Basic file explorer (the original — Files tab)
@@ -187,8 +185,6 @@ live_monitor      — Real-time stats
 logcat            — Live logs viewer
 macro_recorder    — Touch macro record/replay
 malware_scanner   — Basic malware scan (the older one — "Scanner" tab)
-multi_device      — Multiple ADB devices
-network           — Basic WiFi/data info
 pdf_reports       — Generate reports
 permission_manager — Permission audit
 phone_repair      — Repair toolkit (large — 3000+ lines, has many submodules)
@@ -243,8 +239,8 @@ Start with **small + simple** tabs to build momentum, then tackle big complex on
 ### Batch A (5 small): ~600 lines ✅ DONE
 ~~notes, security, device_info, performance, autofix_center~~
 
-### Batch B (5 small): ~700 lines
-display, battery, network, multi_device, dashboard
+### Batch B (5 small): ~700 lines ✅ DONE
+~~display, battery, network, multi_device, dashboard~~
 
 ### Batch C (5 medium): ~900 lines
 backup_restore, wifi_connect, sms_contacts, cmd_history, malware_scanner
@@ -385,5 +381,5 @@ file becomes a thin entry point (~200 lines).
 
 ---
 
-**Last updated**: 2026-05-24 — after 7 commits, 28 tabs extracted.
-**Latest commit**: `refactor(phase-2B): extract Batch A — 5 small tabs (28 of 91 — 31%)`
+**Last updated**: 2026-05-24 — after 8 commits, 33 tabs extracted.
+**Latest commit**: `refactor(phase-2B): extract Batch B — 5 more tabs (33 of 91 — 36%)`
