@@ -6,6 +6,24 @@ Versioning follows [SemVer](https://semver.org/).
 
 ## [Unreleased]
 
+Nothing yet.
+
+## [7.18.1] - 2026-05-24 — Hotfix: restore lost startup methods + onedir build
+
+Hotfix for v7.18.0 which crashed on startup with
+`AttributeError: 'MegaADB' object has no attribute '_tick_clock'`.
+
+### Fixed
+- `_tick_clock` and `_draw_tab_indicator` — both methods were
+  accidentally dropped during the Phase 2C theme extraction (referenced
+  by `_build_ui` but no longer defined anywhere). Restored into
+  `src/megaadb/ui/theme.py` (ThemeMixin) where they belong.
+- PyInstaller onedir spec was missing `exclude_binaries=True` on EXE().
+  Caused the Linux AppImage + macOS .app builds to fail with
+  "Resource '<path>' is not a valid file!" during the COLLECT step.
+- pytest tab-count assertion was hard-coded to 88; updated to 91 to
+  match the actual extracted module count.
+
 ### Added — Tab category icons
 - 20 hand-drawn cyberpunk category icons (files, apps, flash, repair,
   security, diagnostics, devtools, ai, network, backup, comms,
