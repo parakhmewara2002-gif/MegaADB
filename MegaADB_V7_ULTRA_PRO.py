@@ -18,7 +18,7 @@ if os.path.isdir(_PKG_PATH) and _PKG_PATH not in sys.path:
 try:
     from megaadb.logging_setup import setup_logging, get_log_dir, log
     from megaadb.deps import auto_install_deps as _auto_install_deps
-    # Phase 2B: tab mixins (14 extracted so far)
+    # Phase 2B: tab mixins (18 extracted so far)
     from megaadb.tabs.tutorial import TutorialTabMixin
     from megaadb.tabs.display_lab import DisplayLabTabMixin
     from megaadb.tabs.phone_servers import PhoneServersTabMixin
@@ -33,6 +33,10 @@ try:
     from megaadb.tabs.thermal import ThermalTabMixin
     from megaadb.tabs.split_apk import SplitApkTabMixin
     from megaadb.tabs.multi_transfer import MultiTransferTabMixin
+    from megaadb.tabs.scrcpy_pro import ScrcpyProTabMixin
+    from megaadb.tabs.bridge import BridgeTabMixin
+    from megaadb.tabs.automation import AutomationTabMixin
+    from megaadb.tabs.tv_watch_iot import TvWatchIotTabMixin
     _PKG_AVAILABLE = True
 except ImportError:
     # Fallback: package not installed — use inline definitions below
@@ -68,6 +72,14 @@ except ImportError:
     class SplitApkTabMixin:        # type: ignore
         pass
     class MultiTransferTabMixin:   # type: ignore
+        pass
+    class ScrcpyProTabMixin:       # type: ignore
+        pass
+    class BridgeTabMixin:          # type: ignore
+        pass
+    class AutomationTabMixin:      # type: ignore
+        pass
+    class TvWatchIotTabMixin:      # type: ignore
         pass
     _PKG_AVAILABLE = False
 
@@ -235,7 +247,7 @@ FONT_XL  = ("Consolas", 16, "bold")
 FONT_SM  = ("Consolas", 8)
 
 class MegaADB(
-    # Phase 2B tab mixins (14 extracted)
+    # Phase 2B tab mixins (18 extracted)
     TutorialTabMixin,
     DisplayLabTabMixin,
     PhoneServersTabMixin,
@@ -250,6 +262,10 @@ class MegaADB(
     ThermalTabMixin,
     SplitApkTabMixin,
     MultiTransferTabMixin,
+    ScrcpyProTabMixin,
+    BridgeTabMixin,
+    AutomationTabMixin,
+    TvWatchIotTabMixin,
 ):
     def __init__(self, root):
         self.root = root
@@ -22140,190 +22156,6 @@ Web report:
     # ═══════════════════════════════════════════════════════════════════════
 
     # ─── Scrcpy Pro Screen Mirror ───
-    def _tab_scrcpy_pro(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="🪞 Scrcpy Pro")
-
-        tk.Label(frame, text="🪞 Scrcpy Pro — Full PC control + audio + recording",
-                 bg=BG, fg=GREEN, font=FONT_BIG).pack(pady=(10,2))
-        tk.Label(frame, text="Install: sudo apt install scrcpy (Linux) | choco install scrcpy (Windows) | brew install scrcpy (mac)",
-                 bg=BG, fg=SUBTEXT, font=FONT_SM).pack(pady=(0,8))
-
-        # Status
-        st = tk.Frame(frame, bg=PANEL,
-                      highlightbackground=BLUE, highlightthickness=1,
-                      padx=10, pady=6)
-        st.pack(fill="x", padx=10, pady=4)
-        self.sc_status_var = tk.StringVar(value="⏳ Checking scrcpy...")
-        tk.Label(st, textvariable=self.sc_status_var,
-                 bg=PANEL, fg=TEXT, font=("Consolas", 9)).pack(side="left")
-        self._btn(st, "🔄 Recheck",
-                  lambda: self._sc_check(), "B.TButton").pack(side="right", padx=2)
-
-        # Settings
-        opts = tk.Frame(frame, bg=PANEL, padx=10, pady=8); opts.pack(fill="x", padx=10, pady=4)
-        tk.Label(opts, text="⚙ Options:", bg=PANEL, fg=BLUE, font=FONT_B).pack(anchor="w")
-        self.sc_audio = tk.BooleanVar(value=True)
-        self.sc_record = tk.BooleanVar(value=False)
-        self.sc_borderless = tk.BooleanVar(value=False)
-        self.sc_always_top = tk.BooleanVar(value=False)
-        self.sc_show_touches = tk.BooleanVar(value=False)
-        self.sc_stay_awake = tk.BooleanVar(value=True)
-        self.sc_turn_screen_off = tk.BooleanVar(value=False)
-        self.sc_max_size = tk.StringVar(value="0")
-        self.sc_bitrate = tk.StringVar(value="8")
-        self.sc_max_fps = tk.StringVar(value="60")
-        self.sc_video_codec = tk.StringVar(value="h264")
-        self.sc_rotation = tk.StringVar(value="0")
-        self.sc_window_title = tk.StringVar(value="")
-        self.sc_render_driver = tk.StringVar(value="(default)")
-
-        for label, var in (("🔊 Audio forward",       self.sc_audio),
-                            ("🎬 Record video",       self.sc_record),
-                            ("🖼 Borderless",         self.sc_borderless),
-                            ("📌 Always on top",      self.sc_always_top),
-                            ("👆 Show touches",       self.sc_show_touches),
-                            ("☀ Stay awake",          self.sc_stay_awake),
-                            ("🌙 Turn screen OFF",    self.sc_turn_screen_off)):
-            tk.Checkbutton(opts, text=label, variable=var,
-                           bg=PANEL, fg=TEXT, selectcolor=PANEL,
-                           activebackground=PANEL, font=FONT).pack(anchor="w", padx=4)
-        # numeric
-        nr = tk.Frame(opts, bg=PANEL); nr.pack(fill="x", pady=4)
-        for label, var, w in (("Max size px (0=native):", self.sc_max_size, 6),
-                                ("Bitrate Mbps:",        self.sc_bitrate, 4),
-                                ("Max FPS:",             self.sc_max_fps, 4),
-                                ("Rotation (0/90/180/270):", self.sc_rotation, 4)):
-            tk.Label(nr, text=label, bg=PANEL, fg=TEXT, font=FONT).pack(side="left", padx=(8,2))
-            tk.Entry(nr, textvariable=var, bg=ENTRY_BG, fg=TEXT,
-                     font=FONT, width=w).pack(side="left")
-        nr2 = tk.Frame(opts, bg=PANEL); nr2.pack(fill="x", pady=4)
-        tk.Label(nr2, text="Codec:", bg=PANEL, fg=TEXT, font=FONT).pack(side="left", padx=2)
-        ttk.Combobox(nr2, textvariable=self.sc_video_codec,
-                     values=["h264","h265","av1"], width=8, state="readonly").pack(side="left")
-
-        # Actions
-        act = tk.Frame(frame, bg=BG3, pady=6); act.pack(fill="x", padx=10, pady=4)
-        self._btn(act, "▶ LAUNCH Scrcpy",
-                  lambda: self._sc_launch(), "G.TButton").pack(side="left", padx=2)
-        self._btn(act, "🎬 Launch + Record",
-                  lambda: self._sc_launch(record=True), "P.TButton").pack(side="left", padx=2)
-        self._btn(act, "🔇 Audio only (no display)",
-                  lambda: self._sc_launch(audio_only=True), "B.TButton").pack(side="left", padx=2)
-        self._btn(act, "🛑 Kill all scrcpy",
-                  lambda: self._sc_kill(), "R.TButton").pack(side="left", padx=2)
-        self._btn(act, "📋 Show command",
-                  lambda: self._sc_show_cmd(), "Y.TButton").pack(side="left", padx=2)
-
-        # Wireless setup helper
-        ws = tk.Frame(frame, bg=PANEL, padx=10, pady=6); ws.pack(fill="x", padx=10, pady=4)
-        tk.Label(ws, text="📡 Wireless scrcpy (no USB):", bg=PANEL, fg=PURPLE, font=FONT_B).pack(anchor="w")
-        wsr = tk.Frame(ws, bg=PANEL); wsr.pack(fill="x", pady=4)
-        self._btn(wsr, "Enable tcpip:5555 + launch",
-                  lambda: self._sc_wireless(), "G.TButton").pack(side="left", padx=2)
-        self._btn(wsr, "Disconnect wireless",
-                  lambda: self._sc_disc_wireless(), "R.TButton").pack(side="left", padx=2)
-
-        # Log
-        lf, self.sc_log = self._log_widget(frame); lf.pack(fill="both", expand=True, padx=10, pady=(4,8))
-
-        self._sc_check()
-
-    def _sc_check(self):
-        path = shutil.which("scrcpy")
-        if path:
-            try:
-                r = subprocess.run(["scrcpy","--version"], capture_output=True, text=True,
-                                    timeout=5, creationflags=_NO_WINDOW)
-                v = (r.stdout or "").splitlines()[0] if r.stdout else "unknown"
-            except Exception:
-                v = "?"
-            self.sc_status_var.set(f"✅ scrcpy found: {path}  ({v})")
-        else:
-            self.sc_status_var.set("❌ scrcpy NOT installed.\n   Linux:   sudo apt install scrcpy\n   Windows: choco install scrcpy\n   macOS:   brew install scrcpy")
-
-    def _sc_build_cmd(self, record=False, audio_only=False):
-        if not shutil.which("scrcpy"):
-            return None
-        args = ["scrcpy"]
-        if not self.sc_audio.get(): args.append("--no-audio")
-        if self.sc_borderless.get(): args.append("--window-borderless")
-        if self.sc_always_top.get(): args.append("--always-on-top")
-        if self.sc_show_touches.get(): args.append("--show-touches")
-        if self.sc_stay_awake.get(): args.append("--stay-awake")
-        if self.sc_turn_screen_off.get(): args.append("--turn-screen-off")
-        ms = self.sc_max_size.get().strip()
-        if ms and ms != "0": args += ["--max-size", ms]
-        br = self.sc_bitrate.get().strip()
-        if br: args += ["--video-bit-rate", f"{br}M"]
-        mf = self.sc_max_fps.get().strip()
-        if mf: args += ["--max-fps", mf]
-        codec = self.sc_video_codec.get()
-        if codec and codec != "h264": args += ["--video-codec", codec]
-        rot = self.sc_rotation.get().strip()
-        if rot and rot != "0": args += ["--orientation", rot]
-        if record or self.sc_record.get():
-            dest = filedialog.asksaveasfilename(defaultextension=".mp4",
-                                                 initialfile=f"scrcpy_{int(time.time())}.mp4")
-            if not dest: return None
-            args += ["--record", dest]
-        if audio_only:
-            args += ["--no-video"]
-        # Device serial
-        if self._dev():
-            args += ["-s", self._dev()]
-        return args
-
-    def _sc_launch(self, record=False, audio_only=False):
-        cmd = self._sc_build_cmd(record, audio_only)
-        if not cmd:
-            messagebox.showerror("❌","scrcpy not installed"); return
-        self._log(self.sc_log, "▶ " + " ".join(cmd) + "\n", BLUE)
-        subprocess.Popen(cmd, creationflags=_NO_WINDOW if sys.platform=="win32" else 0)
-
-    def _sc_show_cmd(self):
-        cmd = self._sc_build_cmd()
-        if not cmd: return
-        msg = " ".join(cmd)
-        self.root.clipboard_clear()
-        self.root.clipboard_append(msg)
-        messagebox.showinfo("📋", "Copied to clipboard:\n\n" + msg)
-
-    def _sc_kill(self):
-        try:
-            if sys.platform == "win32":
-                subprocess.run(["taskkill","/F","/IM","scrcpy.exe"], capture_output=True, creationflags=_NO_WINDOW)
-            else:
-                subprocess.run(["pkill","-f","scrcpy"], capture_output=True)
-            self._log(self.sc_log, "🛑 All scrcpy killed\n", RED)
-        except Exception as e:
-            self._log(self.sc_log, f"❌ {e}\n", RED)
-
-    def _sc_wireless(self):
-        if not self._dev():
-            messagebox.showwarning("📱","Connect via USB first"); return
-        def _do():
-            self._start_prog()
-            self._log(self.sc_log, "📡 Enabling tcpip:5555...\n", BLUE)
-            self._adb(["tcpip","5555"], timeout=10); time.sleep(1)
-            # Get IP
-            out, _, _ = self._adb(["shell","ip","-f","inet","addr","show","wlan0"], timeout=10)
-            import re as _re
-            m = _re.search(r"inet (\d+\.\d+\.\d+\.\d+)", out or "")
-            if not m:
-                self._log(self.sc_log, "❌ Couldn't get phone IP — connect to WiFi first\n", RED)
-                self._stop_prog(); return
-            ip = m.group(1)
-            self._log(self.sc_log, f"📡 Phone IP: {ip}\n", GREEN)
-            self._adb(["connect", f"{ip}:5555"], timeout=10)
-            self._log(self.sc_log, "📡 Connected. Now unplug USB.\n", GREEN)
-            self._sc_launch()
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _sc_disc_wireless(self):
-        out, _, _ = self._adb(["disconnect"], timeout=10)
-        self._log(self.sc_log, "🔌 Wireless disconnected\n", RED)
 
     # ─── Performance Profiler Suite ───
     def _tab_profiler(self):
@@ -23037,179 +22869,7 @@ Web report:
         except Exception: pass
 
     # ─── PC ↔ Phone Bridge ───
-    def _tab_bridge(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="🌉 PC-Phone Bridge")
-        tk.Label(frame, text="🌉 PC ↔ Phone Bridge — Notifications / SMS / Clipboard / Files",
-                 bg=BG, fg=GREEN, font=FONT_BIG).pack(pady=(10,2))
 
-        # Notification mirror
-        nm = tk.Frame(frame, bg=PANEL, padx=10, pady=6); nm.pack(fill="x", padx=10, pady=4)
-        tk.Label(nm, text="🔔 Notification Mirror:", bg=PANEL, fg=BLUE, font=FONT_B).pack(anchor="w")
-        self._btn(nm, "▶ Start mirror (PC popup on every notif)",
-                  lambda: self._bg_notif_start(), "G.TButton").pack(side="left", padx=2)
-        self._btn(nm, "⏹ Stop",
-                  lambda: self._bg_notif_stop(), "R.TButton").pack(side="left", padx=2)
-
-        # SMS chat
-        sm = tk.Frame(frame, bg=PANEL, padx=10, pady=6); sm.pack(fill="x", padx=10, pady=4)
-        tk.Label(sm, text="💬 SMS from PC:", bg=PANEL, fg=BLUE, font=FONT_B).pack(anchor="w")
-        sr = tk.Frame(sm, bg=PANEL); sr.pack(fill="x", pady=2)
-        self.bg_sms_to = tk.StringVar()
-        self.bg_sms_msg = tk.StringVar()
-        tk.Label(sr, text="To:", bg=PANEL, fg=TEXT, font=FONT).pack(side="left")
-        tk.Entry(sr, textvariable=self.bg_sms_to, bg=ENTRY_BG, fg=TEXT,
-                 font=FONT, width=20).pack(side="left", padx=2)
-        tk.Label(sr, text="Msg:", bg=PANEL, fg=TEXT, font=FONT).pack(side="left", padx=(8,2))
-        tk.Entry(sr, textvariable=self.bg_sms_msg, bg=ENTRY_BG, fg=TEXT,
-                 font=FONT, width=40).pack(side="left", padx=2, fill="x", expand=True)
-        self._btn(sr, "📤 Send",
-                  lambda: self._bg_sms_send(), "G.TButton").pack(side="left", padx=2)
-        self._btn(sm, "📥 Read inbox",
-                  lambda: self._bg_sms_inbox(), "B.TButton").pack(side="left", padx=2)
-
-        # Clipboard sync
-        cb = tk.Frame(frame, bg=PANEL, padx=10, pady=6); cb.pack(fill="x", padx=10, pady=4)
-        tk.Label(cb, text="📋 Clipboard:", bg=PANEL, fg=BLUE, font=FONT_B).pack(anchor="w")
-        self._btn(cb, "⬇ PC ← Phone",
-                  lambda: self._bg_cb_pull(), "G.TButton").pack(side="left", padx=2)
-        self._btn(cb, "⬆ PC → Phone",
-                  lambda: self._bg_cb_push(), "B.TButton").pack(side="left", padx=2)
-        self._btn(cb, "🔄 Auto-sync every 5s",
-                  lambda: self._bg_cb_auto(), "P.TButton").pack(side="left", padx=2)
-        self._btn(cb, "⏹ Stop auto",
-                  lambda: setattr(self,"_bg_cb_running",False), "R.TButton").pack(side="left", padx=2)
-
-        # File sync
-        fs = tk.Frame(frame, bg=PANEL, padx=10, pady=6); fs.pack(fill="x", padx=10, pady=4)
-        tk.Label(fs, text="📁 File sync (folder ↔ folder):", bg=PANEL, fg=BLUE, font=FONT_B).pack(anchor="w")
-        self.bg_pc_dir = tk.StringVar()
-        self.bg_phone_dir = tk.StringVar(value="/sdcard/Sync")
-        fr = tk.Frame(fs, bg=PANEL); fr.pack(fill="x", pady=2)
-        tk.Label(fr, text="PC:", bg=PANEL, fg=TEXT, font=FONT, width=8).pack(side="left")
-        tk.Entry(fr, textvariable=self.bg_pc_dir, bg=ENTRY_BG, fg=TEXT,
-                 font=FONT, width=40).pack(side="left", padx=2, fill="x", expand=True)
-        self._btn(fr, "📂", lambda: self.bg_pc_dir.set(filedialog.askdirectory() or self.bg_pc_dir.get()), "B.TButton").pack(side="left")
-        fr2 = tk.Frame(fs, bg=PANEL); fr2.pack(fill="x", pady=2)
-        tk.Label(fr2, text="Phone:", bg=PANEL, fg=TEXT, font=FONT, width=8).pack(side="left")
-        tk.Entry(fr2, textvariable=self.bg_phone_dir, bg=ENTRY_BG, fg=TEXT,
-                 font=FONT, width=40).pack(side="left", padx=2)
-        fb = tk.Frame(fs, bg=PANEL); fb.pack(fill="x", pady=4)
-        self._btn(fb, "⬇ Pull",
-                  lambda: self._bg_file_pull(), "G.TButton").pack(side="left", padx=2)
-        self._btn(fb, "⬆ Push",
-                  lambda: self._bg_file_push(), "B.TButton").pack(side="left", padx=2)
-
-        lf, self.bg_log = self._log_widget(frame); lf.pack(fill="both", expand=True, padx=10, pady=(4,8))
-        self._bg_notif_running = False
-        self._bg_cb_running = False
-
-    def _bg_notif_start(self):
-        if self._bg_notif_running: return
-        self._bg_notif_running = True
-        self._log(self.bg_log, "🔔 Mirror started — every new notification → PC popup\n", GREEN)
-        def _loop():
-            last_sig = ""
-            while self._bg_notif_running:
-                out, _, _ = self._adb(["shell","dumpsys","notification","--noredact","|","head","-60"], timeout=10)
-                if out and out != last_sig:
-                    # Find latest line "NotificationRecord"
-                    for line in (out or "").splitlines():
-                        if "NotificationRecord" in line:
-                            self.root.after(0, lambda l=line: messagebox.showinfo("🔔 Phone notification", l[:200]))
-                            break
-                    last_sig = out
-                time.sleep(8)
-        threading.Thread(target=_loop, daemon=True).start()
-
-    def _bg_notif_stop(self):
-        self._bg_notif_running = False
-        self._log(self.bg_log, "🔔 Mirror stopped\n", RED)
-
-    def _bg_sms_send(self):
-        to = self.bg_sms_to.get().strip(); msg = self.bg_sms_msg.get()
-        if not to or not msg: return
-        # service call (works without permissions)
-        self._adb(["shell","am","start","-a","android.intent.action.SENDTO",
-                   "-d", f"smsto:{to}", "--es", "sms_body", msg, "--ez", "exit_on_sent", "true"], timeout=10)
-        self._log(self.bg_log, f"📤 SMS intent sent to {to}\n", GREEN)
-
-    def _bg_sms_inbox(self):
-        out, _, _ = self._adb(["shell","content","query","--uri","content://sms/inbox",
-                                "--projection","address:date:body"], timeout=30)
-        self._show_popup("💬 SMS Inbox", out or "(empty/no perm)")
-
-    def _bg_cb_pull(self):
-        out, _, _ = self._adb(["shell","cmd","clipboard","get-clipboard"], timeout=10)
-        text = out.strip()
-        if text:
-            self.root.clipboard_clear(); self.root.clipboard_append(text)
-            self._log(self.bg_log, f"📋 Phone→PC: {text[:60]}\n", GREEN)
-
-    def _bg_cb_push(self):
-        try: text = self.root.clipboard_get()
-        except Exception: return
-        self._adb(["shell","cmd","clipboard","set-clipboard",text], timeout=10)
-        self._log(self.bg_log, f"📋 PC→Phone: {text[:60]}\n", BLUE)
-
-    def _bg_cb_auto(self):
-        if self._bg_cb_running: return
-        self._bg_cb_running = True
-        last_pc = last_phone = ""
-        def _loop():
-            nonlocal last_pc, last_phone
-            while self._bg_cb_running:
-                try:
-                    pc = self.root.clipboard_get()
-                    if pc != last_pc:
-                        self._adb(["shell","cmd","clipboard","set-clipboard",pc], timeout=8)
-                        last_pc = pc
-                except Exception: pass
-                try:
-                    out, _, _ = self._adb(["shell","cmd","clipboard","get-clipboard"], timeout=8)
-                    if out and out.strip() != last_phone:
-                        self.root.clipboard_clear(); self.root.clipboard_append(out.strip())
-                        last_phone = out.strip()
-                except Exception: pass
-                time.sleep(5)
-        threading.Thread(target=_loop, daemon=True).start()
-        self._log(self.bg_log, "📋 Auto-sync started\n", GREEN)
-
-    def _bg_file_pull(self):
-        self._adb(["pull", self.bg_phone_dir.get(), self.bg_pc_dir.get()], timeout=600)
-        self._log(self.bg_log, "⬇ Pull done\n", GREEN)
-
-    def _bg_file_push(self):
-        self._adb(["push", self.bg_pc_dir.get(), self.bg_phone_dir.get()], timeout=600)
-        self._log(self.bg_log, "⬆ Push done\n", GREEN)
-
-    # ─── Stalkerware Detector ───
-    STALKERWARE_PKGS = [
-        ("mSpy","com.mspy.lite"), ("mSpy","com.mspy.locator"),
-        ("FlexiSpy","com.flexispy"), ("FlexiSpy","com.cydia.unrestrict"),
-        ("Cocospy","com.cocospy"),
-        ("Hoverwatch","com.refog.kidlogger"),
-        ("KidLogger","kidlogger.parent"),
-        ("Spyzie","com.spyzie"),
-        ("Highster","com.androidlost"),
-        ("Cerberus","com.lsdroid.cerberus"),
-        ("FlexiNet","net.flexispy"),
-        ("eSurv","com.android.protect"),
-        ("Pegasus indicator","com.android.providers.bridge"),
-        ("Pegasus indicator","net.hiviewsdk.fota"),
-        ("TheTruthSpy","com.thetruthspy"),
-        ("XNSPY","com.xnspy"),
-        ("Hoverwatch","com.actionspy"),
-        ("SpyHuman","com.spyhuman.spyapp"),
-        ("Spyera","com.spyera"),
-        ("AppMia","com.appmia"),
-        ("PhoneSpector","com.phonespector"),
-    ]
-    STALKERWARE_PATHS = [
-        "/data/local/tmp/.spy", "/system/app/SystemUpdate.apk",
-        "/system/priv-app/Spy.apk", "/data/system/sysservice",
-        "/sdcard/Android/.sys", "/data/.config/spy",
-    ]
 
     # ─── Magisk / KernelSU Patcher ───
     # ═══════════════════════════════════════════════════════════════════════
@@ -23219,173 +22879,6 @@ Web report:
     # ─── Game Booster + FPS Overlay ───
     # ─── Battery Health Lab ───
     # ─── Smart Automation Engine ───
-    def _tab_automation(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="🤖 Automation")
-        tk.Label(frame, text="🤖 Smart Automation — If-this-then-that rules",
-                 bg=BG, fg=GREEN, font=FONT_BIG).pack(pady=(10,2))
-        tk.Label(frame, text="Define rules: trigger → action. Runs in background.",
-                 bg=BG, fg=SUBTEXT, font=FONT_SM).pack(pady=(0,8))
-
-        # Rule list
-        rl = tk.Frame(frame, bg=PANEL, padx=10, pady=6); rl.pack(fill="x", padx=10, pady=4)
-        tk.Label(rl, text="📋 Active rules:", bg=PANEL, fg=BLUE, font=FONT_B).pack(anchor="w")
-        tf, self.au_tree = self._make_tree(rl, ["When","Then","Status"],
-                                             widths=[280, 280, 100], height=8)
-        tf.pack(fill="x", pady=4)
-
-        rb = tk.Frame(rl, bg=PANEL); rb.pack(fill="x", pady=4)
-        self._btn(rb, "➕ New rule",
-                  lambda: self._au_new(), "G.TButton").pack(side="left", padx=2)
-        self._btn(rb, "🗑 Delete selected",
-                  lambda: self._au_del(), "R.TButton").pack(side="left", padx=2)
-        self._btn(rb, "▶ Start engine",
-                  lambda: self._au_start(), "B.TButton").pack(side="left", padx=2)
-        self._btn(rb, "⏹ Stop",
-                  lambda: setattr(self,"_au_running",False), "R.TButton").pack(side="left", padx=2)
-        self._btn(rb, "💾 Save rules",
-                  lambda: self._au_save(), "Y.TButton").pack(side="left", padx=2)
-        self._btn(rb, "📂 Load rules",
-                  lambda: self._au_load(), "P.TButton").pack(side="left", padx=2)
-
-        lf, self.au_log = self._log_widget(frame); lf.pack(fill="both", expand=True, padx=10, pady=(4,8))
-
-        self._au_rules = []
-        self._au_running = False
-        self._au_load()
-
-    def _au_new(self):
-        d = tk.Toplevel(self.root); d.title("➕ New Rule"); d.geometry("520x340"); d.configure(bg=BG)
-        tk.Label(d, text="WHEN (trigger):", bg=BG, fg=BLUE, font=FONT_B).pack(anchor="w", padx=10, pady=(8,2))
-        when = tk.StringVar(value="battery < 20")
-        ttk.Combobox(d, textvariable=when, width=60, values=[
-            "battery < 20","battery > 90","temp > 40","charging start","charging stop",
-            "wifi connect","wifi disconnect","screen on","screen off",
-            "cron 0 9 * * *","cron */15 * * * *",
-            "app foreground com.whatsapp","app foreground com.google.android.youtube",
-        ]).pack(padx=10, pady=2, fill="x")
-        tk.Label(d, text="THEN (action):", bg=BG, fg=BLUE, font=FONT_B).pack(anchor="w", padx=10, pady=(8,2))
-        then = tk.StringVar(value="adb shell settings put global airplane_mode_on 1")
-        ttk.Combobox(d, textvariable=then, width=60, values=[
-            "adb shell settings put global airplane_mode_on 1",
-            "adb shell settings put global airplane_mode_on 0",
-            "adb shell cmd connectivity airplane-mode enable",
-            "adb shell svc wifi disable","adb shell svc wifi enable",
-            "adb shell svc data disable","adb shell svc data enable",
-            "adb shell input keyevent KEYCODE_POWER",
-            "adb shell am broadcast -a android.intent.action.BATTERY_CHANGED",
-            "webhook https://example.com/webhook",
-            "tg_send 'low battery alert'",
-            "kill_bg_apps",
-        ]).pack(padx=10, pady=2, fill="x")
-        def _ok():
-            self._au_rules.append({"when":when.get(),"then":then.get(),"enabled":True})
-            self._au_refresh()
-            d.destroy()
-        tk.Button(d, text="💾 Save Rule", command=_ok,
-                  bg="#0d0d20", fg=GREEN, font=FONT_B, relief="flat", padx=12, pady=6).pack(pady=12)
-
-    def _au_refresh(self):
-        try: self.au_tree.delete(*self.au_tree.get_children())
-        except Exception: return
-        for r in self._au_rules:
-            self.au_tree.insert("","end",values=(r["when"], r["then"], "ON" if r["enabled"] else "OFF"))
-
-    def _au_del(self):
-        sel = self.au_tree.selection()
-        for iid in sel:
-            idx = self.au_tree.index(iid)
-            if 0 <= idx < len(self._au_rules):
-                self._au_rules.pop(idx)
-        self._au_refresh()
-
-    def _au_start(self):
-        if self._au_running: return
-        self._au_running = True
-        self._log(self.au_log, "▶ Automation engine started\n", GREEN)
-        def _loop():
-            last_battery = None; last_charging = None; last_wifi = None
-            tick = 0
-            while self._au_running:
-                # Sample state
-                state = {}
-                out, _, _ = self._adb(["shell","dumpsys","battery"], timeout=8)
-                import re as _re
-                lvl = _re.search(r"level:\s*(\d+)", out or "")
-                tmp = _re.search(r"temperature:\s*(\d+)", out or "")
-                chg = _re.search(r"AC powered:\s*(true|false)", out or "")
-                if lvl: state["battery"] = int(lvl.group(1))
-                if tmp: state["temp"] = int(tmp.group(1))/10
-                state["charging"] = chg and chg.group(1) == "true"
-                # Check rules
-                for r in self._au_rules:
-                    if not r["enabled"]: continue
-                    if self._au_match(r["when"], state, tick, last_battery, last_charging):
-                        self._au_exec(r["then"])
-                last_battery = state.get("battery")
-                last_charging = state.get("charging")
-                tick += 1
-                time.sleep(10)
-        threading.Thread(target=_loop, daemon=True).start()
-
-    def _au_match(self, when, state, tick, last_battery, last_charging):
-        try:
-            if when.startswith("battery <"):
-                return state.get("battery",100) < int(when.split("<")[1])
-            if when.startswith("battery >"):
-                return state.get("battery",0) > int(when.split(">")[1])
-            if when.startswith("temp >"):
-                return state.get("temp",0) > int(when.split(">")[1])
-            if when == "charging start":
-                return state.get("charging") and last_charging == False
-            if when == "charging stop":
-                return not state.get("charging") and last_charging == True
-            if when.startswith("cron"):
-                # Simplified: cron */N tick check
-                if "*/15" in when: return tick % 90 == 0  # 90 * 10s = 15 min
-                if "*/5" in when: return tick % 30 == 0
-                return False
-        except Exception: pass
-        return False
-
-    def _au_exec(self, then):
-        self._log(self.au_log, f"⚡ {then[:80]}\n", BLUE)
-        try:
-            if then.startswith("adb"):
-                args = then.split()[1:]
-                self._adb(args, timeout=15)
-            elif then == "kill_bg_apps":
-                self._gb_kill_bg()
-            elif then.startswith("webhook"):
-                url = then.split(" ",1)[1]
-                import urllib.request as _u
-                _u.urlopen(url, timeout=10)
-            elif then.startswith("tg_send"):
-                msg = then.split(" ",1)[1].strip("'\"")
-                if hasattr(self,"cr_tg_token"):
-                    import urllib.request as _u, urllib.parse as _up
-                    url = f"https://api.telegram.org/bot{self.cr_tg_token.get()}/sendMessage"
-                    data = _up.urlencode({"chat_id":self.cr_tg_chatid.get(),"text":msg}).encode()
-                    _u.urlopen(url, data=data, timeout=10)
-        except Exception as e:
-            self._log(self.au_log, f"  ❌ {e}\n", RED)
-
-    def _au_save(self):
-        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".automation_rules.json")
-        try:
-            with open(p,"w",encoding="utf-8") as f: json.dump(self._au_rules, f, indent=2)
-            self._log(self.au_log, f"💾 Saved {len(self._au_rules)} rules\n", GREEN)
-        except Exception as e:
-            self._log(self.au_log, f"❌ {e}\n", RED)
-
-    def _au_load(self):
-        p = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".automation_rules.json")
-        if not os.path.exists(p): return
-        try:
-            with open(p, encoding="utf-8") as f: self._au_rules = json.load(f)
-            self._au_refresh()
-        except Exception as e:
-            pass
 
     # ─── Display Lab ───
     # ─── Display Lab tab extracted to megaadb.tabs.display_lab (Phase 2B) ──
@@ -23398,164 +22891,6 @@ Web report:
     # ═══════════════════════════════════════════════════════════════════════
 
     # ─── TV / Watch / IoT ADB ───
-    def _tab_tv_watch_iot(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="📺 TV/Watch/IoT")
-        tk.Label(frame, text="📺 Android TV / Wear OS / LAN IoT discovery",
-                 bg=BG, fg=GREEN, font=FONT_BIG).pack(pady=(10,2))
-
-        sub = ttk.Notebook(frame); sub.pack(fill="both", expand=True, padx=8, pady=6)
-
-        # Android TV
-        f1 = ttk.Frame(sub, style="Dark.TFrame"); sub.add(f1, text="📺 Android TV")
-        tk.Label(f1, text="Connect via WiFi: enable Dev mode + ADB Debugging on TV → 'adb connect <TV IP>:5555'",
-                 bg=BG, fg=SUBTEXT, font=FONT_SM).pack(pady=4)
-        tv1 = tk.Frame(f1, bg=BG3, pady=4); tv1.pack(fill="x", padx=10, pady=4)
-        self.tv_ip = tk.StringVar(value="192.168.1.100")
-        tk.Label(tv1, text="TV IP:", bg=BG3, fg=TEXT, font=FONT).pack(side="left", padx=2)
-        tk.Entry(tv1, textvariable=self.tv_ip, bg=ENTRY_BG, fg=TEXT,
-                 font=FONT, width=16).pack(side="left", padx=2)
-        self._btn(tv1, "Connect", lambda: self._adb(["connect", f"{self.tv_ip.get()}:5555"], 10), "G.TButton").pack(side="left", padx=2)
-        self._btn(tv1, "Disconnect", lambda: self._adb(["disconnect", f"{self.tv_ip.get()}:5555"], 10), "R.TButton").pack(side="left", padx=2)
-        tv2 = tk.Frame(f1, bg=BG3, pady=4); tv2.pack(fill="x", padx=10, pady=4)
-        tk.Label(tv2, text="Remote:", bg=BG3, fg=BLUE, font=FONT_B).pack(side="left", padx=4)
-        for name, key in (("⬆","DPAD_UP"),("⬇","DPAD_DOWN"),("⬅","DPAD_LEFT"),("➡","DPAD_RIGHT"),
-                           ("OK","DPAD_CENTER"),("◀ Back","BACK"),("🏠 Home","HOME"),
-                           ("▶ Play","MEDIA_PLAY_PAUSE"),("⏪","MEDIA_REWIND"),("⏩","MEDIA_FAST_FORWARD"),
-                           ("🔊+","VOLUME_UP"),("🔊-","VOLUME_DOWN"),("🔇","VOLUME_MUTE")):
-            tk.Button(tv2, text=name, command=lambda k=key: self._adb(["shell","input","keyevent", f"KEYCODE_{k}"]),
-                      bg=BG3, fg=TEXT, font=FONT_B, relief="flat", padx=4).pack(side="left", padx=1)
-        tv3 = tk.Frame(f1, bg=BG3, pady=4); tv3.pack(fill="x", padx=10, pady=4)
-        self._btn(tv3, "📦 List TV apps",
-                  lambda: self._tvw_list_apps(), "G.TButton").pack(side="left", padx=2)
-        self._btn(tv3, "🚀 Launch YouTube",
-                  lambda: self._adb(["shell","am","start","com.google.android.youtube.tv/com.google.android.apps.youtube.tv.activity.ShellActivity"]), "P.TButton").pack(side="left", padx=2)
-        self._btn(tv3, "🚀 Launch Netflix",
-                  lambda: self._adb(["shell","am","start","com.netflix.ninja/.MainActivity"]), "Y.TButton").pack(side="left", padx=2)
-        self._btn(tv3, "📸 TV screenshot",
-                  lambda: self._tvw_tv_screenshot(), "B.TButton").pack(side="left", padx=2)
-
-        # Wear OS
-        f2 = ttk.Frame(sub, style="Dark.TFrame"); sub.add(f2, text="⌚ Wear OS")
-        tk.Label(f2, text="Connect via WiFi: enable ADB Debugging on watch via paired phone",
-                 bg=BG, fg=SUBTEXT, font=FONT_SM).pack(pady=4)
-        wr = tk.Frame(f2, bg=BG3, pady=4); wr.pack(fill="x", padx=10, pady=4)
-        self.wr_ip = tk.StringVar(value="192.168.1.101")
-        tk.Label(wr, text="Watch IP:", bg=BG3, fg=TEXT, font=FONT).pack(side="left", padx=2)
-        tk.Entry(wr, textvariable=self.wr_ip, bg=ENTRY_BG, fg=TEXT,
-                 font=FONT, width=16).pack(side="left", padx=2)
-        self._btn(wr, "Connect (Pair via phone first)", lambda: self._adb(["connect", f"{self.wr_ip.get()}:5555"], 10), "G.TButton").pack(side="left", padx=2)
-        wr2 = tk.Frame(f2, bg=BG3, pady=4); wr2.pack(fill="x", padx=10, pady=4)
-        self._btn(wr2, "📦 List watch apps",
-                  lambda: self._tvw_list_apps(), "G.TButton").pack(side="left", padx=2)
-        self._btn(wr2, "🔋 Battery",
-                  lambda: self._tvw_watch_battery(), "B.TButton").pack(side="left", padx=2)
-        self._btn(wr2, "📊 Heart rate (HRM)",
-                  lambda: self._tvw_watch_hr(), "P.TButton").pack(side="left", padx=2)
-        self._btn(wr2, "📖 Wear OS setup guide",
-                  lambda: self._tvw_wear_guide(), "Y.TButton").pack(side="left", padx=2)
-
-        # IoT (LAN discovery)
-        f3 = ttk.Frame(sub, style="Dark.TFrame"); sub.add(f3, text="🏠 IoT LAN")
-        tk.Label(f3, text="Discover smart bulbs, cameras, speakers via mDNS + port scan",
-                 bg=BG, fg=SUBTEXT, font=FONT_SM).pack(pady=4)
-        io = tk.Frame(f3, bg=BG3, pady=4); io.pack(fill="x", padx=10, pady=4)
-        self._btn(io, "🔍 mDNS scan (avahi/dns-sd)",
-                  lambda: self._tvw_mdns_scan(), "G.TButton").pack(side="left", padx=2)
-        self._btn(io, "🌐 LAN device sweep",
-                  lambda: self._tvw_lan_sweep(), "B.TButton").pack(side="left", padx=2)
-        self._btn(io, "💡 LIFX bulb discover (UDP)",
-                  lambda: self._tvw_lifx_discover(), "P.TButton").pack(side="left", padx=2)
-
-        lf, self.tvw_log = self._log_widget(frame); lf.pack(fill="both", expand=True, padx=10, pady=(4,8))
-
-    def _tvw_list_apps(self):
-        out, _, _ = self._adb(["shell","pm","list","packages","-3"], timeout=15)
-        self._show_popup("📦 Apps", out or "(empty)")
-
-    def _tvw_tv_screenshot(self):
-        dest = filedialog.asksaveasfilename(defaultextension=".png", initialfile=f"tv_{int(time.time())}.png")
-        if not dest: return
-        self._adb(["shell","screencap","/sdcard/_tv.png"], timeout=15)
-        self._adb(["pull","/sdcard/_tv.png",dest], timeout=30)
-        self._log(self.tvw_log, f"📸 {dest}\n", GREEN)
-
-    def _tvw_watch_battery(self):
-        out, _, _ = self._adb(["shell","dumpsys","battery"], timeout=10)
-        self._log(self.tvw_log, "🔋 Watch:\n" + (out or "") + "\n", BLUE)
-
-    def _tvw_watch_hr(self):
-        out, _, _ = self._adb(["shell","dumpsys","sensorservice","|","grep","-i","heart"], timeout=15)
-        self._log(self.tvw_log, "📊 HRM sensor:\n" + (out or "(not found)") + "\n", PURPLE)
-
-    def _tvw_wear_guide(self):
-        guide = """⌚ Wear OS ADB Setup
-═══════════════════════════
-
-1. On paired PHONE:
-   • Open Wear OS Companion app
-   • Settings → Advanced settings → Developer options (tap 7x)
-   • Enable: ADB debugging + Debug over Wi-Fi/BT
-2. On WATCH:
-   • Settings → Developer options
-   • Enable: ADB debugging + Debug over Wi-Fi
-   • Note IP address shown
-3. On PC:
-   adb connect <watch-ip>:5555
-   • Approve dialog on watch
-4. Confirm: adb devices
-"""
-        self._show_popup("⌚ Wear OS Setup", guide)
-
-    def _tvw_mdns_scan(self):
-        def _do():
-            tool = shutil.which("avahi-browse") or shutil.which("dns-sd")
-            if not tool:
-                self._log(self.tvw_log, "❌ avahi-browse / dns-sd not installed\n", RED); return
-            if "avahi" in tool:
-                cmd = [tool,"-art"]
-            else:
-                cmd = [tool,"-B","_services._dns-sd._udp"]
-            try:
-                r = subprocess.run(cmd, capture_output=True, text=True, timeout=10, creationflags=_NO_WINDOW)
-                self._log(self.tvw_log, "🔍 mDNS:\n" + (r.stdout or "(empty)")[:4000] + "\n", BLUE)
-            except Exception as e:
-                self._log(self.tvw_log, f"❌ {e}\n", RED)
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _tvw_lan_sweep(self):
-        # Reuse port sweep from Network Suite
-        prefix = simpledialog.askstring("LAN","Subnet prefix (192.168.1.):", parent=self.root, initialvalue="192.168.1.")
-        if not prefix: return
-        def _do():
-            import socket as _s
-            for i in range(1,255):
-                ip = f"{prefix}{i}"
-                try:
-                    sock = _s.socket(_s.AF_INET, _s.SOCK_STREAM); sock.settimeout(0.15)
-                    if sock.connect_ex((ip, 80)) == 0 or sock.connect_ex((ip, 443)) == 0:
-                        self._log(self.tvw_log, f"  🌐 {ip}\n", GREEN)
-                    sock.close()
-                except Exception: pass
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _tvw_lifx_discover(self):
-        def _do():
-            import socket as _s
-            s = _s.socket(_s.AF_INET, _s.SOCK_DGRAM)
-            s.setsockopt(_s.SOL_SOCKET, _s.SO_BROADCAST, 1)
-            s.settimeout(3)
-            # LIFX discovery packet (simplified)
-            pkt = bytes.fromhex("2400001434" + "5247424b00000000" + "00000000000000000000000000000000" + "0000020000000000")
-            try:
-                s.sendto(pkt, ("255.255.255.255", 56700))
-                while True:
-                    data, addr = s.recvfrom(2048)
-                    self._log(self.tvw_log, f"  💡 LIFX at {addr[0]}\n", PURPLE)
-            except _s.timeout: pass
-            except Exception as e: self._log(self.tvw_log, f"❌ {e}\n", RED)
-            s.close()
-        threading.Thread(target=_do, daemon=True).start()
 
     # ─── Camera Pro Control ───
     # ─── Tutorial + Cheat Sheet ───
