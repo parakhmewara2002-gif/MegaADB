@@ -547,7 +547,7 @@ class FilesProTabMixin(TabMixinBase):
         paths = self._fp_get_selected_paths()
         if len(paths) != 1: return
         def _do():
-            out, err, _ = self._adb(["shell","cd",self.fp_path.get(),"&&","unzip","-o",paths[0]], timeout=600)
+            out, err, _ = self._shell(f"cd '{self.fp_path.get()}' && unzip -o '{paths[0]}'", timeout=600)
             self.fp_status.set("📦 Unzip done")
             self._fp_refresh()
         threading.Thread(target=_do, daemon=True).start()

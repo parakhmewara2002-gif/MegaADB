@@ -77,8 +77,6 @@ class BatteryTabMixin(TabMixinBase):
         ]
         for p in sysfs_paths:
             self._shell(f"echo {flag} > {p} 2>/dev/null")
-        # Method 3: Settings put
-        self._shell(f"settings put system charging_state {'enabled' if enable else 'disabled'} 2>/dev/null")
         label = "enabled ✅" if enable else "disabled ✅"
         messagebox.showinfo("🔌 USB Charging", f"USB charging {label}\n\n(Multiple methods tried — effect depends on device/ROM)")
 

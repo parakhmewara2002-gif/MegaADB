@@ -99,7 +99,6 @@ class GameBoosterTabMixin(TabMixinBase):
 
     def _gb_fps_overlay(self, on):
         v = "1" if on else "0"
-        self._adb(["shell", "settings", "put", "system", "show_fps", "" + v], timeout=8)
         self._adb(["shell", "setprop", "debug.sf.showfps", "" + v], timeout=8)
         self._log(self.gb_log, f"📊 FPS overlay {'ON' if on else 'OFF'} (reboot may be needed)\n", GREEN)
 

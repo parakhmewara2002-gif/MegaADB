@@ -66,9 +66,11 @@ class PerformanceTabMixin(TabMixinBase):
         self._stop_prog()
 
     def _clear_ram(self):
-        self._shell("am kill-all")
-        out,_,_ = self._shell("cat /proc/meminfo | grep MemAvailable")
-        messagebox.showinfo("✅",f"Background apps killed!\n{out}")
+        def _do():
+            self._shell("am kill-all")
+            out, _, _ = self._shell("cat /proc/meminfo | grep MemAvailable")
+            self.root.after(0, lambda: messagebox.showinfo("✅", f"Background apps killed!\n{out}"))
+        threading.Thread(target=_do, daemon=True).start()
 
     def _clear_all_cache(self):
         if messagebox.askyesno("Confirm","Clear cache for ALL apps?"):
@@ -96,14 +98,18 @@ class PerformanceTabMixin(TabMixinBase):
         self._show_popup("🎯 GPU Info", out or "GPU info not accessible")
 
     def _battery_saver(self):
-        cur,_,_ = self._shell("settings get global low_power")
-        new = "0" if cur.strip()=="1" else "1"
-        self._shell(f"settings put global low_power {new}")
-        messagebox.showinfo("✅",f"Battery saver {'ON' if new=='1' else 'OFF'}!")
+        def _do():
+            cur, _, _ = self._shell("settings get global low_power")
+            new = "0" if cur.strip() == "1" else "1"
+            self._shell(f"settings put global low_power {new}")
+            self.root.after(0, lambda: messagebox.showinfo("✅", f"Battery saver {'ON' if new == '1' else 'OFF'}!"))
+        threading.Thread(target=_do, daemon=True).start()
 
     def _speed_hack(self):
-        if messagebox.askyesno("⚡ Speed Hack","Kill background apps + clear cache?\n(Frees up RAM & storage)"):
-            self._shell("am kill-all")
-            self._shell("pm trim-caches 1G 2>/dev/null")
-            out,_,_ = self._shell("cat /proc/meminfo | grep MemAvailable")
-            messagebox.showinfo("✅",f"Done!\n{out}")
+        if messagebox.askyesno("⚡ Speed Hack", "Kill background apps + clear cache?\n(Frees up RAM & storage)"):
+            def _do():
+                self._shell("am kill-all")
+                self._shell("pm trim-caches 1G 2>/dev/null")
+                out, _, _ = self._shell("cat /proc/meminfo | grep MemAvailable")
+                self.root.after(0, lambda: messagebox.showinfo("✅", f"Done!\n{out}"))
+            threading.Thread(target=_do, daemon=True).start()

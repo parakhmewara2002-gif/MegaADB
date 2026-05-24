@@ -843,7 +843,7 @@ class FilesUltraTabMixin(TabMixinBase):
         paths = self._fu_get_selected()
         if len(paths) != 1: return
         def _do():
-            self._adb(["shell","cd",self._fu_current()["path"],"&&","unzip","-o",paths[0]], timeout=600)
+            self._shell(f"cd '{self._fu_current()['path']}' && unzip -o '{paths[0]}'", timeout=600)
             self._fu_refresh()
         threading.Thread(target=_do, daemon=True).start()
 

@@ -192,7 +192,7 @@ class DiskAnalyzerTabMixin(TabMixinBase):
                     if self._da_cancel: break
                     is_dir = True
                     # Try to detect file vs dir
-                    type_out, _, _ = self._adb(["shell","[","-d", child_path, "]"," && echo D || echo F"], timeout=5)
+                    type_out, _, _ = self._shell(f"[ -d '{child_path}' ] && echo D || echo F", timeout=5)
                     is_dir = "D" in (type_out or "")
                     if is_dir:
                         cnt_out, _, _ = self._shell(f"find {child_path} -type f | wc -l", timeout=120)
