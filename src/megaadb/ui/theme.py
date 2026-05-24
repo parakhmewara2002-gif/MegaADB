@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING
 
 from megaadb.config import (
     NO_WINDOW, ADB_PATH,
+    BLUE, TEAL,
 )
 # Imported lazily inside _apply_theme/_show_alert since these reference
 # module-level globals in main file that get mutated.
@@ -147,6 +148,36 @@ class ThemeMixin:
         for entry in reversed(self.alert_history):
             tv.insert("", "end", values=(entry.get("time",""), entry.get("title",""), entry.get("msg","")))
         self._btn(win, "Close", win.destroy, "R.TButton").pack(pady=6)
+
+    def _tick_clock(self):
+        """Live clock in the header (re-schedules itself every 1 s)."""
+        try:
+            self._time_var.set(time.strftime("%H:%M:%S  %d/%m/%Y"))
+            self.root.after(1000, self._tick_clock)
+        except Exception:
+            pass
+
+    def _draw_tab_indicator(self):
+        """Glowing underline under the active notebook tab (re-schedules every 300 ms)."""
+        try:
+            c = self._tab_indicator
+            c.delete("all")
+            idx = self.nb.index("current")
+            tab_id = self.nb.tabs()[idx]
+            x1, y1, x2, y2 = self.nb.bbox(tab_id)
+            w = c.winfo_width() or 1280
+            mid = (x1 + x2) // 2
+            half = (x2 - x1) // 2
+            # Soft glow — 3 overlapping lines fading out
+            for col, span in [("#001428", w), (BLUE, half * 2), (TEAL, half)]:
+                c.create_line(mid - span // 2, 1, mid + span // 2, 1, fill=col, width=3)
+            c.create_line(x1 + 4, 1, x2 - 4, 1, fill=TEAL, width=2)
+        except Exception:
+            pass
+        try:
+            self.root.after(300, self._draw_tab_indicator)
+        except Exception:
+            pass
 
     def _start_animated_header(self):
         """Ultra Pro: Multi-color cyberpunk neon pulse cycle."""
