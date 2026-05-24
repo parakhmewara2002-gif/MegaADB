@@ -12,12 +12,12 @@
 | | Count | Notes |
 |---|---|---|
 | **Total tabs** in original app | 91 (47 baseline + 44 added in v7.1-v7.17) | |
-| **Extracted to package** | 43 | `src/megaadb/tabs/*.py` |
-| **Remaining in main file** | **48** | Mixed batch |
-| **Main file lines** | 22,172 (was 28,164) | |
+| **Extracted to package** | 48 | `src/megaadb/tabs/*.py` |
+| **Remaining in main file** | **43** | Mixed batch |
+| **Main file lines** | 21,343 (was 28,164) | |
 
 ```
-Progress: █████████████        47% of total tabs extracted
+Progress: ███████████████      53% of total tabs extracted
 ```
 
 ---
@@ -152,17 +152,18 @@ git commit -m "refactor(phase-2B): extract <name> tab (<NEW_COUNT> of 91 — <PC
 
 ## 📋 Remaining 68 tabs (alphabetical)
 
-### Already extracted ✅ (43 tabs in `src/megaadb/tabs/`)
-app_locker, automation, apk_builder, apk_re, autofix_center, backup_pro,
-backup_restore, battery, battery_lab, bridge, camera_pro, cmd_history,
-dashboard, device_farm, device_info, display, display_lab, exe_builder,
-game_booster, live_monitor, magisk_patcher, malware_scanner, mini_tools,
-multi_device, multi_transfer, network, notes, notif_history,
-performance, permission_manager, phone_servers, photo_transfer,
-profiler, scrcpy_pro, security, sms_contacts, split_apk, stalkerware,
-thermal, tutorial, tv_watch_iot, webhook, wifi_connect
+### Already extracted ✅ (48 tabs in `src/megaadb/tabs/`)
+app_locker, auto_backup, automation, apk_builder, apk_re, autofix_center,
+backup_pro, backup_restore, battery, battery_lab, bridge, camera_pro,
+cmd_history, crash_analyzer, dashboard, device_farm, device_info,
+display, display_lab, exe_builder, game_booster, live_monitor,
+magisk_patcher, malware_scanner, mini_tools, multi_device,
+multi_transfer, network, notes, notif_history, pdf_reports, performance,
+permission_manager, phone_servers, photo_transfer, profiler, scrcpy_pro,
+security, sms_backup_pro, sms_contacts, split_apk, stalkerware, thermal,
+tutorial, tv_watch_iot, web_remote, webhook, wifi_connect
 
-### Remaining ⏳ (48 tabs)
+### Remaining ⏳ (43 tabs)
 
 #### Original baseline (44 tabs from v7.0 — mostly small-medium, 50-200 lines each)
 
@@ -174,7 +175,6 @@ apps              — App manager (install/uninstall/launch)
 auto_backup       — Scheduled backups
 bootloader        — Bootloader unlock guide + actions
 bulk_apk          — Mass APK installer
-crash_analyzer    — App crash debugger + AI
 device_cloner     — Device cloner tab
 driver_install    — USB driver installer guide
 file_explorer     — Basic file explorer (the original — Files tab)
@@ -182,7 +182,6 @@ health_center     — System health overview
 k3_ai             — Built-in Claude chat (large — 700+ lines, complex)
 logcat            — Live logs viewer
 macro_recorder    — Touch macro record/replay
-pdf_reports       — Generate reports
 phone_repair      — Repair toolkit (large — 3000+ lines, has many submodules)
 rom_flash         — Custom ROM flash helper
 root_tools        — Root tools (sub-tabbed)
@@ -241,8 +240,8 @@ Start with **small + simple** tabs to build momentum, then tackle big complex on
 ### Batch D (5 medium): ~1100 lines ✅ DONE
 ~~permission_manager, app_locker, exe_builder, live_monitor, photo_transfer~~
 
-### Batch E (5 medium): ~1200 lines
-pdf_reports, auto_backup, crash_analyzer, sms_backup_pro, web_remote
+### Batch E (5 medium): ~1200 lines ✅ DONE
+~~pdf_reports, auto_backup, crash_analyzer, sms_backup_pro, web_remote~~
 
 ### Batch F (5 new medium): ~1100 lines
 usb_mode_detector, root_modules, net_monitor, storage_privacy, network_suite
@@ -374,5 +373,5 @@ file becomes a thin entry point (~200 lines).
 
 ---
 
-**Last updated**: 2026-05-24 — after 10 commits, 43 tabs extracted.
-**Latest commit**: `refactor(phase-2B): extract Batch D + fix C imports (43 of 91 — 47%)`
+**Last updated**: 2026-05-24 — after 11 commits, 48 tabs extracted.
+**Latest commit**: `refactor(phase-2B): extract Batch E — 5 more tabs (48 of 91 — 53%)`
