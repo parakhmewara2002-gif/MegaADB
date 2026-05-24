@@ -365,10 +365,12 @@ class PcAntivirusTabMixin(TabMixinBase):
                     msg += f"  {icon} {name}\n      {p}\n"
             def _ui():
                 self.av_detected_var.set(msg)
+                # Include both CLI AVs and WMI-detected ones (for display)
                 cli_avs = [n for n, p in avs if p]
-                self.av_combo["values"] = cli_avs
-                if cli_avs and not self.av_chosen.get():
-                    self.av_chosen.set(cli_avs[0])
+                all_avs = [n for n, p in avs]
+                self.av_combo["values"] = cli_avs if cli_avs else all_avs
+                if (cli_avs or all_avs) and not self.av_chosen.get():
+                    self.av_chosen.set((cli_avs or all_avs)[0])
             self.root.after(0, _ui)
         threading.Thread(target=_do, daemon=True).start()
 

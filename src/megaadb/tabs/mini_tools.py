@@ -53,6 +53,25 @@ class MiniToolsTabMixin(TabMixinBase):
         self._btn(cv, "▶ Custom",
                   lambda: self._mn_vib(self.mn_vib_pattern.get()), "P.TButton").pack(side="left", padx=2)
 
+        # Torch sub-tab (quick access without switching to Camera Pro)
+        tr = ttk.Frame(sub, style="Dark.TFrame"); sub.add(tr, text="🔦 Torch")
+        tk.Label(tr, text="🔦 Flashlight / Torch Control",
+                 bg=BG, fg=GREEN, font=FONT_BIG).pack(pady=(16, 4))
+        torch_row = tk.Frame(tr, bg=BG3, pady=10); torch_row.pack(pady=8)
+        self._btn(torch_row, "🔦 Torch ON", lambda: self._mn_torch(True), "Y.TButton").pack(side="left", padx=8, ipadx=10, ipady=4)
+        self._btn(torch_row, "⬛ Torch OFF", lambda: self._mn_torch(False), "R.TButton").pack(side="left", padx=8, ipadx=10, ipady=4)
+        strobe_row = tk.Frame(tr, bg=BG, pady=4); strobe_row.pack()
+        tk.Label(strobe_row, text="Strobe speed (ms per blink):", bg=BG, fg=SUBTEXT, font=FONT_SM).pack(side="left", padx=4)
+        self.mn_strobe_ms = tk.IntVar(value=200)
+        tk.Spinbox(strobe_row, from_=50, to=2000, increment=50, textvariable=self.mn_strobe_ms,
+                   width=6, bg=BG3, fg=TEXT, font=FONT).pack(side="left", padx=4)
+        self._mn_strobe_running = False
+        sr2 = tk.Frame(tr, bg=BG, pady=4); sr2.pack()
+        self._btn(sr2, "💡 Start Strobe", lambda: self._mn_strobe_start(), "P.TButton").pack(side="left", padx=6)
+        self._btn(sr2, "⏹ Stop Strobe", lambda: self._mn_strobe_stop(), "R.TButton").pack(side="left", padx=6)
+        tk.Label(tr, text="(Torch on some phones needs physical flashlight — ADB cmd torch may not work on all ROMs)",
+                 bg=BG, fg=SUBTEXT, font=("Consolas",7)).pack(pady=4)
+
         # NFC sub-tab
         n = ttk.Frame(sub, style="Dark.TFrame"); sub.add(n, text="📡 NFC")
         tk.Label(n, text="NFC reader/writer (needs NFC-enabled phone + app like NFC Tools)",
@@ -91,6 +110,37 @@ class MiniToolsTabMixin(TabMixinBase):
                   lambda: self._mn_captive_dns(), "P.TButton").pack(side="left", padx=2)
 
         lf, self.mn_log = self._log_widget(frame); lf.pack(fill="both", expand=True, padx=10, pady=(4, 8))
+
+    def _mn_torch(self, on):
+        import threading
+        def _do():
+            cmd = "on" if on else "off"
+            out, _, _ = self._adb(["shell", "cmd", "torch", cmd], timeout=8)
+            if not out or "error" in out.lower():
+                # Fallback: use camera2 API via am start intent (opens torch via app)
+                if on:
+                    self._shell("settings put system torch_enabled 1 2>/dev/null")
+                self._log(self.mn_log, f"🔦 Torch {cmd} (fallback attempted)\n", YELLOW)
+            else:
+                self._log(self.mn_log, f"🔦 Torch {cmd} ✅\n", GREEN if on else RED)
+        threading.Thread(target=_do, daemon=True).start()
+
+    def _mn_strobe_start(self):
+        import threading, time as _time
+        self._mn_strobe_running = True
+        def _loop():
+            while self._mn_strobe_running:
+                self._adb(["shell", "cmd", "torch", "on"], timeout=3)
+                _time.sleep(self.mn_strobe_ms.get() / 1000)
+                self._adb(["shell", "cmd", "torch", "off"], timeout=3)
+                _time.sleep(self.mn_strobe_ms.get() / 1000)
+        threading.Thread(target=_loop, daemon=True).start()
+        self._log(self.mn_log, f"💡 Strobe started ({self.mn_strobe_ms.get()}ms)\n", YELLOW)
+
+    def _mn_strobe_stop(self):
+        self._mn_strobe_running = False
+        self._adb(["shell", "cmd", "torch", "off"], timeout=5)
+        self._log(self.mn_log, "⏹ Strobe stopped\n", RED)
 
     def _mn_vib(self, pattern):
         parts = pattern.split(",")

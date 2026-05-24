@@ -62,8 +62,25 @@ class BatteryTabMixin(TabMixinBase):
         threading.Thread(target=_do, daemon=True).start()
 
     def _set_usb_charge(self, enable):
-        self._shell(f"dumpsys battery set usb {'1' if enable else '0'}")
-        messagebox.showinfo("✅",f"USB charging {'enabled' if enable else 'disabled'}!")
+        # Try multiple methods — different ROMs support different ones
+        flag = '1' if enable else '0'
+        results = []
+        # Method 1: dumpsys battery (needs no root, but may not persist on all devices)
+        out1,_,_ = self._shell(f"dumpsys battery set usb {flag}")
+        results.append(("dumpsys", out1))
+        # Method 2: sysfs path (works on many Qualcomm/MTK devices)
+        sysfs_paths = [
+            "/sys/class/power_supply/usb/online",
+            "/sys/class/power_supply/USB/online",
+            "/sys/class/power_supply/usb_chg/online",
+            "/sys/devices/platform/battery/power_supply/battery/input_suspend",
+        ]
+        for p in sysfs_paths:
+            self._shell(f"echo {flag} > {p} 2>/dev/null")
+        # Method 3: Settings put (Android 12+)
+        self._shell(f"settings put global usb_charging_disabled {'0' if enable else '1'} 2>/dev/null")
+        label = "enabled ✅" if enable else "disabled ✅"
+        messagebox.showinfo("🔌 USB Charging", f"USB charging {label}\n\n(Multiple methods tried — effect depends on device/ROM)")
 
     def _set_battery_level(self):
         lvl = simpledialog.askinteger("Set Battery Level","Level (0-100) [for testing]:", minvalue=0, maxvalue=100, parent=self.root)

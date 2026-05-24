@@ -119,7 +119,10 @@ class FileExplorerTabMixin(TabMixinBase):
             self._navigate(p)
 
     def _refresh_files(self):
-        if not self._dev(): return
+        dev = self._dev()
+        if not dev:
+            self.root.after(0, lambda: self.file_info_var.set("⚠ No device connected — plug in phone and press 🔄"))
+            return
         threading.Thread(target=self._load_files_thread, daemon=True).start()
 
     def _load_files_thread(self):

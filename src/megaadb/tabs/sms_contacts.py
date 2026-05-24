@@ -38,6 +38,21 @@ class SmsContactsTabMixin(TabMixinBase):
         ]:
             self._btn(top, txt, cmd, sty).pack(side="left", padx=2)
 
+        # Permission helper row
+        perm_row = tk.Frame(frame, bg="#0a0a1a", pady=4)
+        perm_row.pack(fill="x", padx=4)
+        from megaadb.config import SUBTEXT, YELLOW
+        tk.Label(perm_row, text="⚠ Contacts/SMS empty?", bg="#0a0a1a", fg=YELLOW, font=("Consolas",8)).pack(side="left", padx=6)
+        self._btn(perm_row, "🔑 Grant READ_CONTACTS",
+                  lambda: self._sc_grant_perm("android.permission.READ_CONTACTS"), "Y.TButton").pack(side="left", padx=2)
+        self._btn(perm_row, "🔑 Grant READ_SMS",
+                  lambda: self._sc_grant_perm("android.permission.READ_SMS"), "Y.TButton").pack(side="left", padx=2)
+        self._btn(perm_row, "🔑 Grant READ_CALL_LOG",
+                  lambda: self._sc_grant_perm("android.permission.READ_CALL_LOG"), "Y.TButton").pack(side="left", padx=2)
+        self._btn(perm_row, "📱 Open Phone Settings",
+                  lambda: self._shell("am start -a android.settings.APPLICATION_SETTINGS"), "B.TButton").pack(side="left", padx=2)
+        tk.Label(perm_row, text="(Grant to com.android.shell)", bg="#0a0a1a", fg=SUBTEXT, font=("Consolas",7)).pack(side="left", padx=4)
+
         self.sms_text = scrolledtext.ScrolledText(frame, bg="#07070f", fg=TEXT, font=("Consolas",9),
                                                   relief="flat", state="disabled")
         self.sms_text.pack(fill="both", expand=True, padx=4, pady=4)
@@ -110,4 +125,16 @@ class SmsContactsTabMixin(TabMixinBase):
 
     def _list_phone_numbers(self):
         out,_,_ = self._shell("content query --uri content://contacts/phones/ --projection display_name:number 2>/dev/null")
-        self._set_text(self.sms_text, out or "No contacts access")
+        self._set_text(self.sms_text, out or "No contacts access — press '🔑 Grant READ_CONTACTS' button above")
+
+    def _sc_grant_perm(self, perm):
+        def _do():
+            # Try granting to shell (allows adb content queries to work)
+            out,err,_ = self._shell(f"pm grant com.android.shell {perm} 2>&1")
+            if not err and not out:
+                msg = f"✅ {perm}\ngranted to com.android.shell\n\nNow retry the button above."
+            else:
+                msg = f"⚠ Result: {out or err or 'no output'}\n\nOn Android 11+, may need root or manual grant.\nGo to Phone Settings → Apps → ADB App → Permissions"
+            self.root.after(0, lambda: messagebox.showinfo("Permission", msg))
+        import threading
+        threading.Thread(target=_do, daemon=True).start()

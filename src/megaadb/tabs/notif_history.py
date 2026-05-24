@@ -10,7 +10,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, filedialog, simpledialog
 from typing import TYPE_CHECKING
 
-from megaadb.config import BG, BG3, BLUE, GREEN, YELLOW, SUBTEXT, FONT_SM, FONT_BIG
+from megaadb.config import BG, BG3, BLUE, GREEN, RED, YELLOW, SUBTEXT, FONT_SM, FONT_BIG
 from megaadb.tabs._base import TabMixinBase
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -34,14 +34,24 @@ class NotifHistoryTabMixin(TabMixinBase):
         self._btn(ctrl, "🗑 Recently dismissed", lambda: self._nh_dismissed(), "Y.TButton").pack(side="left", padx=2)
         self._btn(ctrl, "🔍 Search package", lambda: self._nh_search_pkg(), "P.TButton").pack(side="left", padx=2)
         self._btn(ctrl, "💾 Export", lambda: self._nh_export(), "R.TButton").pack(side="left", padx=2)
+        self._btn(ctrl, "🔑 Fix Permissions", lambda: self._nh_fix_perms(), "Y.TButton").pack(side="left", padx=2)
 
         lf, self.nh_log = self._log_widget(frame); lf.pack(fill="both", expand=True, padx=10, pady=(4, 8))
 
     def _nh_pull(self):
         def _do():
             self._start_prog()
-            out, _, _ = self._adb(["shell", "dumpsys", "notification", "--noredact"], timeout=30)
-            self._log(self.nh_log, (out or "(empty)")[:10000] + "\n", BLUE)
+            out, err, _ = self._adb(["shell", "dumpsys", "notification", "--noredact"], timeout=30)
+            if not out or len(out.strip()) < 20:
+                self._log(self.nh_log,
+                    "⚠ Notification log empty or restricted.\n"
+                    "Reasons:\n"
+                    "  1. No notifications currently / recently\n"
+                    "  2. Android 10+ restricts dumpsys notification access\n"
+                    "  3. Press '🔑 Fix Permissions' to grant access\n\n"
+                    + (f"ADB error: {err}\n" if err else ""), YELLOW)
+            else:
+                self._log(self.nh_log, out[:10000] + "\n", BLUE)
             self._nh_last = out or ""
             self._stop_prog()
         threading.Thread(target=_do, daemon=True).start()
@@ -76,3 +86,20 @@ class NotifHistoryTabMixin(TabMixinBase):
             with open(dest, "w", encoding="utf-8") as f:
                 f.write(self._nh_last)
             messagebox.showinfo("💾", "Saved")
+
+    def _nh_fix_perms(self):
+        def _do():
+            self._log(self.nh_log, "🔑 Granting notification access...\n", YELLOW)
+            perms = [
+                "android.permission.DUMP",
+                "android.permission.READ_LOGS",
+            ]
+            results = []
+            for p in perms:
+                out,_,_ = self._shell(f"pm grant com.android.shell {p} 2>&1")
+                results.append(f"  {p}: {out or 'OK'}")
+            # Also try enabling notification listener service
+            self._shell("settings put secure enabled_notification_listeners com.android.shell/.NotificationListenerService 2>/dev/null")
+            msg = "\n".join(results)
+            self._log(self.nh_log, f"Done:\n{msg}\n\nNow press '📥 Pull notifications' again.\n", GREEN)
+        threading.Thread(target=_do, daemon=True).start()

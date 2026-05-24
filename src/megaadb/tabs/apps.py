@@ -17,9 +17,9 @@ from tkinter import ttk, messagebox, filedialog
 from typing import TYPE_CHECKING
 
 from megaadb.config import (
-    BG3, PANEL,
-    BLUE, GREEN, SUBTEXT, TEXT,
-    FONT, FONT_B,
+    BG, BG3, ENTRY_BG, PANEL,
+    BLUE, GREEN, RED, YELLOW, ORANGE, PURPLE, SUBTEXT, TEXT,
+    FONT, FONT_B, FONT_SM,
 )
 from megaadb.tabs._base import TabMixinBase
 
@@ -66,6 +66,7 @@ class AppsTabMixin(TabMixinBase):
             ("🔓 Enable", self._enable_app, "G.TButton"),
             ("📋 App Info", self._show_app_info, "TButton"),
             ("🔄 Kill All BG", self._kill_background, "R.TButton"),
+            ("🧹 Debloat Tool", self._open_debloater, "P.TButton"),
         ]:
             self._btn(ab, txt, cmd, sty).pack(side="left", padx=2)
         self.app_count_var = tk.StringVar(value="0 apps")
@@ -96,8 +97,15 @@ class AppsTabMixin(TabMixinBase):
     def _populate_apps(self, output):
         for i in self.app_tree.get_children(): self.app_tree.delete(i)
         pkgs = [l.replace("package:","").strip() for l in output.split('\n') if l.startswith("package:")]
+        SYSTEM_PREFIXES = (
+            "com.android.", "com.google.android.", "android.", "com.sec.android.",
+            "com.samsung.android.", "com.miui.", "com.xiaomi.", "com.oneplus.",
+            "com.qualcomm.", "com.mediatek.", "com.htc.", "com.lge.", "com.motorola.",
+            "com.huawei.", "com.honor.", "com.realme.", "com.oppo.", "com.vivo.",
+            "com.asus.", "com.sony.", "com.nokia.", "com.tcl.",
+        )
         for p in sorted(pkgs):
-            atype = "System" if not p.startswith("com.") or p.startswith("com.android") or p.startswith("com.google.android") else "User"
+            atype = "System" if any(p.startswith(pfx) for pfx in SYSTEM_PREFIXES) else "User"
             self.app_tree.insert("","end", values=(p, atype, "-", "-", "-"))
         self.app_count_var.set(f"{len(pkgs)} apps")
         self._setstatus(f"✅ {len(pkgs)} apps loaded")
@@ -216,3 +224,126 @@ class AppsTabMixin(TabMixinBase):
         if messagebox.askyesno("Confirm","Kill all background apps?"):
             self._shell("am kill-all")
             messagebox.showinfo("✅","Background apps killed!")
+
+    def _open_debloater(self):
+        """Open Android Debloater dialog — disable/uninstall known bloatware."""
+        # Common bloatware packages by category
+        BLOATWARE = {
+            "Samsung Bloat": [
+                "com.samsung.android.bixby.agent", "com.samsung.android.bixby.wakeup",
+                "com.samsung.android.app.spage", "com.samsung.android.livestreaming",
+                "com.samsung.android.game.gamehome", "com.samsung.android.kidsinstaller",
+                "com.samsung.android.messaging", "com.sec.android.app.samsungapps",
+                "com.samsung.android.app.tips", "com.samsung.android.arzone",
+                "com.samsung.android.aremoji", "com.samsung.android.visionintelligence",
+            ],
+            "Google Bloat": [
+                "com.google.android.apps.tachyon", "com.google.android.youtube",
+                "com.google.android.apps.magazines", "com.google.android.videos",
+                "com.google.android.music", "com.google.android.apps.subscriptions.red",
+            ],
+            "Xiaomi/MIUI Bloat": [
+                "com.miui.cleanmaster", "com.miui.gameturbo", "com.miui.msa.global",
+                "com.miui.analytics", "com.xiaomi.mipicks", "com.miui.aod",
+                "com.miui.bugreport", "com.miui.antispam",
+            ],
+            "OnePlus Bloat": [
+                "com.oneplus.brickmode", "com.oneplus.community",
+                "com.oneplus.games", "com.oneplus.ota",
+            ],
+            "Adware/Tracking": [
+                "com.facebook.appmanager", "com.facebook.services",
+                "com.facebook.system", "com.amazon.appmanager",
+            ],
+        }
+
+        win = tk.Toplevel(self.root)
+        win.title("🧹 Android Debloater")
+        win.configure(bg=BG)
+        win.geometry("820x560")
+
+        tk.Label(win, text="🧹 Android Debloater", bg=BG, fg=GREEN, font=FONT_B).pack(pady=(10,2))
+        tk.Label(win, text="Select packages to disable/uninstall. Disabled = safe (can re-enable). Uninstall = permanent.",
+                 bg=BG, fg=SUBTEXT, font=FONT_SM).pack()
+
+        # Filter by category
+        cat_frame = tk.Frame(win, bg=BG3, pady=4); cat_frame.pack(fill="x", padx=8, pady=4)
+        tk.Label(cat_frame, text="Category:", bg=BG3, fg=TEXT, font=FONT).pack(side="left", padx=6)
+        self._dbl_cat = tk.StringVar(value="All")
+        cats = ["All"] + list(BLOATWARE.keys())
+        cat_cb = ttk.Combobox(cat_frame, textvariable=self._dbl_cat, values=cats, state="readonly", width=25)
+        cat_cb.pack(side="left", padx=4)
+
+        # Search
+        self._dbl_search = tk.StringVar()
+        tk.Label(cat_frame, text="🔍", bg=BG3, fg=SUBTEXT, font=FONT).pack(side="left", padx=(12,2))
+        tk.Entry(cat_frame, textvariable=self._dbl_search, bg=ENTRY_BG, fg=TEXT, font=FONT, width=22).pack(side="left", padx=2)
+
+        # Package list
+        pf = tk.Frame(win, bg=BG); pf.pack(fill="both", expand=True, padx=8, pady=4)
+        scrollbar = ttk.Scrollbar(pf, orient="vertical")
+        self._dbl_listbox = tk.Listbox(pf, selectmode="extended", bg="#0a0a1a", fg=TEXT,
+                                        font=("Consolas",9), relief="flat",
+                                        yscrollcommand=scrollbar.set, selectbackground=PURPLE)
+        scrollbar.config(command=self._dbl_listbox.yview)
+        scrollbar.pack(side="right", fill="y")
+        self._dbl_listbox.pack(fill="both", expand=True)
+
+        self._dbl_all = BLOATWARE
+        def _populate(cat=None, q=""):
+            self._dbl_listbox.delete(0, "end")
+            for category, pkgs in BLOATWARE.items():
+                if cat and cat != "All" and cat != category: continue
+                for p in pkgs:
+                    if q and q.lower() not in p.lower(): continue
+                    self._dbl_listbox.insert("end", f"[{category[:8]}] {p}")
+
+        _populate()
+        cat_cb.bind("<<ComboboxSelected>>", lambda e: _populate(self._dbl_cat.get(), self._dbl_search.get()))
+        self._dbl_search.trace_add("write", lambda *_: _populate(self._dbl_cat.get(), self._dbl_search.get()))
+
+        # Also load installed packages to check which are present
+        self._dbl_installed = set()
+        def _load_installed():
+            out,_,_ = self._shell("pm list packages 2>/dev/null")
+            self._dbl_installed = {l.replace("package:","").strip() for l in out.splitlines() if l.startswith("package:")}
+        import threading as _t
+        _t.Thread(target=_load_installed, daemon=True).start()
+
+        # Action row
+        ab2 = tk.Frame(win, bg=BG3, pady=6); ab2.pack(fill="x", padx=8, pady=4)
+        def _debloat_action(action):
+            sels = self._dbl_listbox.curselection()
+            if not sels:
+                messagebox.showwarning("⚠","Select packages first!"); return
+            pkgs = []
+            for i in sels:
+                entry = self._dbl_listbox.get(i)
+                pkg = entry.split("] ", 1)[-1].strip()
+                pkgs.append(pkg)
+            if not messagebox.askyesno(f"Confirm {action}", f"{action} {len(pkgs)} package(s)?\n\n" + "\n".join(pkgs[:10]) + ("\n..." if len(pkgs)>10 else "")):
+                return
+            log_win = tk.Toplevel(win); log_win.title("Results"); log_win.configure(bg=BG)
+            import tkinter.scrolledtext as _st
+            log = _st.ScrolledText(log_win, bg="#07070f", fg=TEXT, font=("Consolas",9), width=70, height=20)
+            log.pack(fill="both", expand=True, padx=8, pady=8)
+            def _do():
+                for p in pkgs:
+                    if action == "Disable":
+                        out,_,_ = self._shell(f"pm disable-user --user 0 {p} 2>&1")
+                    elif action == "Uninstall (user)":
+                        out,_,_ = self._shell(f"pm uninstall --user 0 {p} 2>&1")
+                    else:
+                        out,_,_ = self._shell(f"pm uninstall {p} 2>&1")
+                    color_tag = "ok" if "Success" in out or "disabled" in out.lower() else "fail"
+                    log.configure(state="normal")
+                    log.insert("end", f"{'✅' if color_tag=='ok' else '❌'} {p}: {out.strip()}\n")
+                    log.configure(state="disabled")
+                    log.see("end")
+            _t.Thread(target=_do, daemon=True).start()
+
+        tk.Label(ab2, text="Selected packages:", bg=BG3, fg=TEXT, font=FONT_SM).pack(side="left", padx=6)
+        self._btn(ab2, "🔒 Disable (Safe)", lambda: _debloat_action("Disable"), "O.TButton").pack(side="left", padx=2)
+        self._btn(ab2, "🗑 Uninstall (User)", lambda: _debloat_action("Uninstall (user)"), "R.TButton").pack(side="left", padx=2)
+        self._btn(ab2, "💥 Uninstall (System)", lambda: _debloat_action("Uninstall (system)"), "R.TButton").pack(side="left", padx=2)
+        self._btn(ab2, "🔓 Re-enable", lambda: _debloat_action("Enable"), "G.TButton").pack(side="left", padx=2)
