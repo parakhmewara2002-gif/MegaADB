@@ -42,6 +42,11 @@ try:
     from megaadb.tabs.apk_re import ApkReTabMixin
     from megaadb.tabs.backup_pro import BackupProTabMixin
     from megaadb.tabs.device_farm import DeviceFarmTabMixin
+    from megaadb.tabs.device_info import DeviceInfoTabMixin
+    from megaadb.tabs.security import SecurityTabMixin
+    from megaadb.tabs.performance import PerformanceTabMixin
+    from megaadb.tabs.autofix_center import AutofixCenterTabMixin
+    from megaadb.tabs.notes import NotesTabMixin
     _PKG_AVAILABLE = True
 except ImportError:
     # Fallback: package not installed — use inline definitions below
@@ -95,6 +100,16 @@ except ImportError:
     class BackupProTabMixin:       # type: ignore
         pass
     class DeviceFarmTabMixin:      # type: ignore
+        pass
+    class DeviceInfoTabMixin:      # type: ignore
+        pass
+    class SecurityTabMixin:        # type: ignore
+        pass
+    class PerformanceTabMixin:     # type: ignore
+        pass
+    class AutofixCenterTabMixin:   # type: ignore
+        pass
+    class NotesTabMixin:           # type: ignore
         pass
     _PKG_AVAILABLE = False
 
@@ -286,6 +301,11 @@ class MegaADB(
     ApkReTabMixin,
     BackupProTabMixin,
     DeviceFarmTabMixin,
+    DeviceInfoTabMixin,
+    SecurityTabMixin,
+    PerformanceTabMixin,
+    AutofixCenterTabMixin,
+    NotesTabMixin,
 ):
     def __init__(self, root):
         self.root = root
@@ -1229,33 +1249,6 @@ class MegaADB(
         tk.Label(ab, textvariable=self.app_count_var, bg="#070712", fg=SUBTEXT, font=("Consolas",8)).pack(side="right", padx=10)
 
     # ─────────────────────────────────────────
-    #  TAB 4 — DEVICE INFO
-    # ─────────────────────────────────────────
-    def _tab_device_info(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="📊 Device")
-
-        top = tk.Frame(frame, bg=BG3, pady=6)
-        top.pack(fill="x", padx=4)
-        for txt, cmd, sty in [
-            ("🔄 Refresh", self._load_device_info, "B.TButton"),
-            ("📋 Copy", self._copy_device_info, "TButton"),
-            ("📸 Screenshot", self._take_screenshot, "G.TButton"),
-            ("📹 Record Screen", self._record_screen, "P.TButton"),
-            ("🔋 Battery Detail", self._battery_detail, "Y.TButton"),
-            ("💾 Storage Detail", self._storage_detail, "G.TButton"),
-            ("🔁 Reboot", self._reboot, "R.TButton"),
-            ("🔁 Recovery", self._reboot_recovery, "O.TButton"),
-            ("🔁 Bootloader", self._reboot_bootloader, "O.TButton"),
-            ("📴 Power Off", self._power_off, "R.TButton"),
-        ]:
-            self._btn(top, txt, cmd, sty).pack(side="left", padx=2)
-
-        self.info_text = scrolledtext.ScrolledText(frame, bg="#07070f", fg=TEXT, font=("Consolas",10),
-                                                   relief="flat", state="disabled", padx=12, pady=12)
-        self.info_text.pack(fill="both", expand=True, padx=4, pady=4)
-
-    # ─────────────────────────────────────────
     #  TAB 5 — NETWORK
     # ─────────────────────────────────────────
     def _tab_network(self):
@@ -1483,61 +1476,6 @@ class MegaADB(
         tk.Label(frame, text="Backup Log:", bg=BG, fg=GREEN, font=FONT_B).pack(anchor="w", padx=20, pady=(5,2))
         lf, self.backup_log = self._log_widget(frame)
         lf.pack(fill="both", expand=True, padx=15, pady=(0,8))
-
-    # ─────────────────────────────────────────
-    #  TAB 11 — SECURITY
-    # ─────────────────────────────────────────
-    def _tab_security(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="🔐 Security")
-
-        top = tk.Frame(frame, bg=BG3, pady=6)
-        top.pack(fill="x", padx=4)
-        for txt, cmd, sty in [
-            ("🔄 Refresh", self._load_security_info, "B.TButton"),
-            ("🔓 Disable Lock", self._disable_lock_screen, "R.TButton"),
-            ("🔑 Set PIN", self._set_pin, "TButton"),
-            ("🧹 Clear PIN", self._clear_pin, "Y.TButton"),
-            ("🔐 Encryption Info", self._encryption_info, "TButton"),
-            ("👁 Show Passwords", self._toggle_passwords, "O.TButton"),
-            ("🛡 SELinux Status", self._selinux_status, "TButton"),
-            ("📜 Permissions", self._list_permissions, "TButton"),
-            ("🔓 Grant Permission", self._grant_permission, "G.TButton"),
-            ("🔒 Revoke Permission", self._revoke_permission, "R.TButton"),
-            ("📋 Perm Audit", self._permission_audit_report, "O.TButton"),
-        ]:
-            self._btn(top, txt, cmd, sty).pack(side="left", padx=2)
-
-        self.sec_text = scrolledtext.ScrolledText(frame, bg="#07070f", fg=TEXT, font=("Consolas",9),
-                                                  relief="flat", state="disabled")
-        self.sec_text.pack(fill="both", expand=True, padx=4, pady=4)
-
-    # ─────────────────────────────────────────
-    #  TAB 12 — PERFORMANCE
-    # ─────────────────────────────────────────
-    def _tab_performance(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="⚡ Performance")
-
-        top = tk.Frame(frame, bg=BG3, pady=6)
-        top.pack(fill="x", padx=4)
-        for txt, cmd, sty in [
-            ("🔄 Refresh", self._load_perf, "B.TButton"),
-            ("🧹 Clear RAM", self._clear_ram, "R.TButton"),
-            ("🗑 Clear Cache", self._clear_all_cache, "Y.TButton"),
-            ("📊 CPU Info", self._cpu_info, "TButton"),
-            ("📊 RAM Info", self._ram_info, "TButton"),
-            ("🌡 CPU Temp", self._cpu_temp, "O.TButton"),
-            ("📈 Running Procs", self._running_procs, "TButton"),
-            ("🎯 GPU Info", self._gpu_info, "TButton"),
-            ("⚡ Battery Saver", self._battery_saver, "G.TButton"),
-            ("🚀 Speed Hack", self._speed_hack, "P.TButton"),
-        ]:
-            self._btn(top, txt, cmd, sty).pack(side="left", padx=2)
-
-        self.perf_text = scrolledtext.ScrolledText(frame, bg="#07070f", fg=GREEN, font=("Consolas",9),
-                                                   relief="flat", state="disabled")
-        self.perf_text.pack(fill="both", expand=True, padx=4, pady=4)
 
     # ─────────────────────────────────────────
     #  TAB 13 — TERMINAL
@@ -2178,131 +2116,6 @@ class MegaADB(
             messagebox.showinfo("✅","Background apps killed!")
 
     # ─────────────────────────────────────────
-    #  DEVICE INFO FUNCTIONS
-    # ─────────────────────────────────────────
-    def _load_device_info(self):
-        if not self._dev(): return
-        threading.Thread(target=self._device_info_thread, daemon=True).start()
-
-    def _device_info_thread(self):
-        self._start_prog()
-        # Phase 4: Single getprop call instead of 12 separate ADB round-trips
-        prop_keys = [
-            "ro.product.model", "ro.product.brand", "ro.product.manufacturer",
-            "ro.build.version.release", "ro.build.version.sdk", "ro.build.display.id",
-            "ro.serialno", "ro.product.cpu.abi", "ro.build.fingerprint",
-            "os.version", "persist.sys.locale", "persist.sys.timezone",
-        ]
-        prop_labels = [
-            "Model", "Brand", "Manufacturer", "Android", "SDK", "Build",
-            "Serial", "CPU ABI", "Fingerprint", "Kernel", "Language", "Timezone",
-        ]
-        # Fetch all props in one shell call
-        prop_script = "; ".join(f"echo {k}=$(getprop {k})" for k in prop_keys)
-        raw, _, _ = self._shell(prop_script)
-        prop_map = {}
-        for line in raw.splitlines():
-            if "=" in line:
-                k, _, v = line.partition("=")
-                prop_map[k.strip()] = v.strip()
-
-        info = f"{'═'*55}\n  DEVICE INFORMATION\n{'═'*55}\n\n"
-        for label, key in zip(prop_labels, prop_keys):
-            info += f"  {label:<22}: {prop_map.get(key, '—')}\n"
-
-        # Secondary info — batched into one shell call
-        batch = (
-            "echo ---SIZE---; wm size; "
-            "echo ---DPI---; wm density; "
-            "echo ---STORAGE---; df -h /sdcard 2>/dev/null | tail -1; "
-            "echo ---RAM---; grep MemTotal /proc/meminfo; "
-            "echo ---CPU---; grep 'model name' /proc/cpuinfo | head -1; "
-            "echo ---BATTERY---; dumpsys battery | grep -E 'level|health|voltage|temperature'; "
-            "echo ---UPTIME---; uptime; "
-            "echo ---TEMP---; cat /sys/class/thermal/thermal_zone0/temp 2>/dev/null"
-        )
-        bout, _, _ = self._shell(batch)
-        sections = {}
-        cur = None
-        for line in bout.splitlines():
-            if line.startswith("---") and line.endswith("---"):
-                cur = line.strip("-")
-                sections[cur] = []
-            elif cur:
-                sections[cur].append(line)
-
-        label_map = [("SIZE","Screen Size"),("DPI","Screen DPI"),("STORAGE","Storage"),
-                     ("RAM","RAM"),("CPU","CPU"),("BATTERY","Battery"),
-                     ("UPTIME","Uptime"),("TEMP","Thermal")]
-        for key, display in label_map:
-            val = "\n  ".join(sections.get(key, ["—"]))
-            info += f"\n{'─'*55}\n  {display}:\n  {val}\n"
-
-        info += f"\n{'═'*55}\n  Generated: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n{'═'*55}\n"
-        self.root.after(0, lambda: self._set_text(self.info_text, info))
-        self._stop_prog()
-
-    def _copy_device_info(self):
-        content = self.info_text.get("1.0","end")
-        self.root.clipboard_clear(); self.root.clipboard_append(content)
-        self._setstatus("📋 Device info copied!")
-
-    def _take_screenshot(self):
-        dest = filedialog.askdirectory(title="Save screenshot to:")
-        if not dest: return
-        def _do():
-            self._start_prog()
-            ts = int(time.time())
-            self._shell(f"screencap /sdcard/ss_{ts}.png")
-            self._adb(["pull", f"/sdcard/ss_{ts}.png", os.path.join(dest, f"screenshot_{ts}.png")], timeout=30)
-            self._shell(f"rm /sdcard/ss_{ts}.png")
-            self._stop_prog()
-            self.root.after(0, lambda: messagebox.showinfo("✅",f"Screenshot saved!\n{dest}"))
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _record_screen(self):
-        dur = simpledialog.askinteger("Record Screen","Duration (seconds, max 180):", minvalue=5, maxvalue=180, parent=self.root)
-        if not dur: return
-        dest = filedialog.askdirectory(title="Save video to:")
-        if not dest: return
-        def _do():
-            self._start_prog(); self._setstatus(f"🎬 Recording {dur}s…")
-            self._shell(f"screenrecord --time-limit {dur} /sdcard/record_tmp.mp4")
-            self._adb(["pull","/sdcard/record_tmp.mp4", os.path.join(dest,f"record_{int(time.time())}.mp4")], timeout=120)
-            self._shell("rm /sdcard/record_tmp.mp4")
-            self._stop_prog(); self._setstatus("✅ Recording saved!")
-            self.root.after(0, lambda: messagebox.showinfo("✅","Screen recording saved!"))
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _battery_detail(self):
-        out,_,_ = self._shell("dumpsys battery")
-        self._show_popup("🔋 Battery Detail", out)
-
-    def _storage_detail(self):
-        out,_,_ = self._shell("df -h")
-        out2,_,_ = self._shell("df -h /data")
-        self._show_popup("💾 Storage Detail", out+"\n\n"+out2)
-
-    def _reboot(self):
-        if not self._require_device(): return
-        if messagebox.askyesno("Confirm","Reboot phone?"):
-            self._adb(["reboot"])
-
-    def _reboot_recovery(self):
-        if not self._require_device(): return
-        if messagebox.askyesno("Confirm","Reboot to Recovery?"):
-            self._adb(["reboot","recovery"])
-
-    def _reboot_bootloader(self):
-        if not self._require_device(): return
-        if messagebox.askyesno("Confirm","Reboot to Bootloader?"):
-            self._adb(["reboot","bootloader"])
-
-    def _power_off(self):
-        if messagebox.askyesno("⚠ Confirm","Power off phone?"):
-            self._shell("reboot -p")
-
-    # ─────────────────────────────────────────
     #  NETWORK FUNCTIONS
     # ─────────────────────────────────────────
     def _load_network_info(self):
@@ -2882,139 +2695,6 @@ class MegaADB(
         dest = filedialog.askdirectory()
         if dest:
             threading.Thread(target=lambda: (self._start_prog(), self._adb(["pull","/sdcard/Documents",dest],timeout=300), self._stop_prog()), daemon=True).start()
-
-    # ─────────────────────────────────────────
-    #  SECURITY FUNCTIONS
-    # ─────────────────────────────────────────
-    def _load_security_info(self):
-        threading.Thread(target=lambda: (
-            self._set_text(self.sec_text,
-                "\n".join([self._shell(c)[0] for c in [
-                    "getprop ro.crypto.state",
-                    "getprop ro.crypto.type",
-                    "getprop persist.sys.usb.config",
-                    "dumpsys deviceidle | head -20",
-                    "settings get global development_settings_enabled",
-                    "settings get global adb_enabled",
-                ]])
-            ),
-        ), daemon=True).start()
-
-    def _disable_lock_screen(self):
-        if messagebox.askyesno("⚠ Security","Disable lock screen? (swipe only)"):
-            self._shell("settings put global lockscreen.disabled 1")
-            messagebox.showinfo("✅","Lock screen disabled! Restart required.")
-
-    def _set_pin(self):
-        pin = simpledialog.askstring("Set PIN","Enter new PIN (4-6 digits):", parent=self.root, show="*")
-        if pin:
-            messagebox.showinfo("ℹ","PIN change requires user interaction on device screen")
-
-    def _clear_pin(self):
-        if messagebox.askyesno("Confirm","Clear lock screen PIN/pattern?"):
-            self._shell("locksettings clear --old 0000 2>/dev/null")
-            messagebox.showinfo("ℹ","Try: locksettings set-disabled true (root required)")
-
-    def _encryption_info(self):
-        out,_,_ = self._shell("getprop ro.crypto.state && getprop ro.crypto.type && getprop vold.decrypt")
-        self._show_popup("🔐 Encryption", out)
-
-    def _toggle_passwords(self):
-        cur,_,_ = self._shell("settings get system show_password")
-        new = "0" if cur.strip()=="1" else "1"
-        self._shell(f"settings put system show_password {new}")
-        messagebox.showinfo("✅",f"Show passwords: {'ON' if new=='1' else 'OFF'}")
-
-    def _selinux_status(self):
-        out,_,_ = self._shell("getenforce 2>/dev/null")
-        out2,_,_ = self._shell("sestatus 2>/dev/null | head -5")
-        self._show_popup("🛡 SELinux", out or out2 or "Not available")
-
-    def _list_permissions(self):
-        pkg = self._get_sel_pkg() if self.app_tree.selection() else simpledialog.askstring("Permissions","Package name:", parent=self.root)
-        if not pkg: return
-        out,_,_ = self._shell(f"dumpsys package {pkg} | grep 'permission' | head -30")
-        self._show_popup(f"📜 {pkg} Permissions", out)
-
-    def _grant_permission(self):
-        pkg = self._get_sel_pkg() if self.app_tree.selection() else simpledialog.askstring("Grant Permission","Package:", parent=self.root)
-        if not pkg: return
-        perm = simpledialog.askstring("Grant Permission","Permission (e.g. android.permission.READ_CONTACTS):", parent=self.root)
-        if perm:
-            out,_,_ = self._shell(f"pm grant {pkg} {perm}")
-            messagebox.showinfo("Result", out or "Done (check device)")
-
-    def _revoke_permission(self):
-        pkg = self._get_sel_pkg() if self.app_tree.selection() else simpledialog.askstring("Revoke Permission","Package:", parent=self.root)
-        if not pkg: return
-        perm = simpledialog.askstring("Revoke Permission","Permission:", parent=self.root)
-        if perm:
-            out,_,_ = self._shell(f"pm revoke {pkg} {perm}")
-            messagebox.showinfo("Result", out or "Done")
-
-    # ─────────────────────────────────────────
-    #  PERFORMANCE FUNCTIONS
-    # ─────────────────────────────────────────
-    def _load_perf(self):
-        threading.Thread(target=self._perf_thread, daemon=True).start()
-
-    def _perf_thread(self):
-        self._start_prog()
-        out = ""
-        for label,cmd in [
-            ("CPU","cat /proc/cpuinfo | grep -E 'processor|model name|cpu MHz' | head -20"),
-            ("RAM","cat /proc/meminfo | head -10"),
-            ("CPU Freq","cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_cur_freq 2>/dev/null"),
-            ("Load","uptime"),
-            ("Top Procs","top -n 1 -b | head -20"),
-        ]:
-            o,_,_ = self._shell(cmd)
-            out += f"{'─'*50}\n{label}:\n{o}\n"
-        self.root.after(0, lambda: self._set_text(self.perf_text, out))
-        self._stop_prog()
-
-    def _clear_ram(self):
-        self._shell("am kill-all")
-        out,_,_ = self._shell("cat /proc/meminfo | grep MemAvailable")
-        messagebox.showinfo("✅",f"Background apps killed!\n{out}")
-
-    def _clear_all_cache(self):
-        if messagebox.askyesno("Confirm","Clear cache for ALL apps?"):
-            out,_,_ = self._shell("pm trim-caches 1G 2>/dev/null")
-            messagebox.showinfo("✅",f"Cache cleared!\n{out or 'Done'}")
-
-    def _cpu_info(self):
-        out,_,_ = self._shell("cat /proc/cpuinfo")
-        self._show_popup("📊 CPU Info", out)
-
-    def _ram_info(self):
-        out,_,_ = self._shell("cat /proc/meminfo")
-        self._show_popup("📊 RAM Info", out)
-
-    def _cpu_temp(self):
-        out,_,_ = self._shell("for f in /sys/class/thermal/thermal_zone*/temp; do echo $f: $(cat $f); done 2>/dev/null | head -20")
-        self._show_popup("🌡 CPU Temps", out)
-
-    def _running_procs(self):
-        out,_,_ = self._shell("ps -A | head -40")
-        self._show_popup("⚙ Running Processes", out)
-
-    def _gpu_info(self):
-        out,_,_ = self._shell("cat /sys/class/kgsl/kgsl-3d0/gpu_busy_percentage 2>/dev/null && dumpsys SurfaceFlinger | grep 'GPU' | head -5")
-        self._show_popup("🎯 GPU Info", out or "GPU info not accessible")
-
-    def _battery_saver(self):
-        cur,_,_ = self._shell("settings get global low_power")
-        new = "0" if cur.strip()=="1" else "1"
-        self._shell(f"settings put global low_power {new}")
-        messagebox.showinfo("✅",f"Battery saver {'ON' if new=='1' else 'OFF'}!")
-
-    def _speed_hack(self):
-        if messagebox.askyesno("⚡ Speed Hack","Kill background apps + clear cache?\n(Frees up RAM & storage)"):
-            self._shell("am kill-all")
-            self._shell("pm trim-caches 1G 2>/dev/null")
-            out,_,_ = self._shell("cat /proc/meminfo | grep MemAvailable")
-            messagebox.showinfo("✅",f"Done!\n{out}")
 
     # ─────────────────────────────────────────
     #  TERMINAL FUNCTIONS
@@ -6804,147 +6484,6 @@ document.getElementById('cmd').addEventListener('keydown',e=>{{if(e.key==='Enter
                 f"✅ Fixed: {s['fixed']}  ❌ Failed: {s['failed']}  📋 Total: {s['total']}")
 
     # ╔══════════════════════════════════════════════════════════════╗
-    # ║  V6: TAB — AUTO-FIX CENTER                                  ║
-    # ╚══════════════════════════════════════════════════════════════╝
-    def _tab_autofix_center(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="🔧 Auto-Fix")
-
-        tk.Label(frame, text="🔧 Auto-Fix Center",
-                 bg=BG, fg=GREEN, font=FONT_BIG).pack(pady=(8,2))
-        tk.Label(frame,
-            text="Errors automatically detected, fixed, and logged in real-time",
-            bg=BG, fg=SUBTEXT, font=FONT).pack(pady=(0,6))
-
-        # Stats bar
-        stats_frame = tk.Frame(frame, bg=PANEL, padx=12, pady=8)
-        stats_frame.pack(fill="x", padx=8, pady=4)
-        self.autofix_stats_var = tk.StringVar(value="✅ Fixed: 0  ❌ Failed: 0  📋 Total: 0")
-        tk.Label(stats_frame, textvariable=self.autofix_stats_var,
-                 bg=PANEL, fg=GREEN, font=FONT_B).pack(side="left")
-
-        # Notification ticker
-        self.autofix_notify_var = tk.StringVar(value="✅ Auto-Fix: Watching...")
-        tk.Label(stats_frame, textvariable=self.autofix_notify_var,
-                 bg=PANEL, fg=YELLOW, font=FONT).pack(side="right", padx=10)
-
-        # Toggle
-        self.autofix_toggle_var = tk.BooleanVar(value=True)
-        tk.Checkbutton(stats_frame, text="🔧 Auto-Fix Enabled",
-                       variable=self.autofix_toggle_var,
-                       bg=PANEL, fg=SUCCESS, font=FONT_B, selectcolor=PANEL,
-                       command=lambda: setattr(self, "autofix_enabled",
-                                               self.autofix_toggle_var.get())
-                       ).pack(side="right", padx=15)
-
-        # Control buttons
-        ctrl = tk.Frame(frame, bg=BG3, pady=6); ctrl.pack(fill="x", padx=8)
-        actions = [
-            ("🔍 Run Startup Check",  self._autofix_startup_check,  "B.TButton"),
-            ("🔄 Restart ADB",        self._autofix_restart_adb,    "G.TButton"),
-            ("🧹 Clear Error Log",    self._autofix_clear_log,      "R.TButton"),
-            ("💾 Export Log",         self._autofix_export_log,     "TButton"),
-            ("🧠 AI Analyze Last",    self._autofix_ai_last,        "P.TButton"),
-            ("📊 Error Summary",      self._autofix_summary,        "Y.TButton"),
-        ]
-        for txt, cmd, sty in actions:
-            self._btn(ctrl, txt, cmd, sty).pack(side="left", padx=3)
-
-        # Error categories display
-        cat_frame = tk.Frame(frame, bg=BG2, padx=12, pady=8)
-        cat_frame.pack(fill="x", padx=8, pady=4)
-        tk.Label(cat_frame, text="📊 Auto-Fix Categories:",
-                 bg=BG2, fg=GREEN, font=FONT_B).pack(anchor="w")
-        cats = tk.Frame(cat_frame, bg=BG2); cats.pack(fill="x", pady=4)
-        self.autofix_cat_vars = {}
-        categories = [
-            ("🔌 ADB Errors",      "adb",     SUCCESS),
-            ("📦 Import Errors",   "import",  BLUE),
-            ("📄 File Errors",     "file",    YELLOW),
-            ("🌐 Network Errors",  "network", GREEN),
-            ("🖥 Widget Errors",   "widget",  SUBTEXT),
-            ("❓ Unknown Errors",  "unknown", RED),
-        ]
-        for label, key, color in categories:
-            f = tk.Frame(cats, bg=BG2, padx=8, pady=4); f.pack(side="left", padx=4)
-            var = tk.StringVar(value="0")
-            self.autofix_cat_vars[key] = var
-            tk.Label(f, text=label, bg=BG2, fg=color, font=FONT).pack()
-            tk.Label(f, textvariable=var, bg=BG2, fg=color, font=FONT_BIG).pack()
-
-        # Log widget
-        lf, self.autofix_log_widget = self._log_widget(frame)
-        lf.pack(fill="both", expand=True, padx=8, pady=6)
-
-        # Initial message
-        self._log(self.autofix_log_widget,
-            "🔧 Auto-Fix Center initialized\n"
-            "   ✅ Global exception catching: ACTIVE\n"
-            "   ✅ ADB watchdog: ACTIVE\n"
-            "   ✅ Startup self-repair: DONE\n"
-            "   ✅ AI error analysis: " +
-            ("READY" if self.ai_api_key else "Set API key to enable") + "\n\n", GREEN)
-
-    def _autofix_restart_adb(self):
-        def _do():
-            self._start_prog()
-            self._log(self.autofix_log_widget, "🔄 Restarting ADB server...\n", YELLOW)
-            subprocess.run([ADB_PATH, "kill-server"], capture_output=True, timeout=10,
-                creationflags=_NO_WINDOW)
-            time.sleep(1)
-            r = subprocess.run([ADB_PATH, "start-server"], capture_output=True,
-                               text=True, timeout=15,
-                                   creationflags=_NO_WINDOW)
-            self._log(self.autofix_log_widget, f"✅ ADB restarted: {r.stdout.strip()}\n", SUCCESS)
-            self._stop_prog()
-        threading.Thread(target=_do, daemon=True).start()
-
-    def _autofix_clear_log(self):
-        if not messagebox.askyesno("🗑", "Clear error log?"): return
-        self.autofix_log.clear()
-        self.autofix_stats = {"fixed": 0, "failed": 0, "total": 0}
-        try:
-            with open(self.error_log_file, "w", encoding="utf-8"): pass
-        except Exception:
-            pass
-        self.autofix_log_widget.configure(state="normal")
-        self.autofix_log_widget.delete("1.0", "end")
-        self.autofix_log_widget.configure(state="disabled")
-        self._autofix_update_stats_display()
-        self._log(self.autofix_log_widget, "🗑 Log cleared.\n", YELLOW)
-
-    def _autofix_export_log(self):
-        dest = os.path.join(os.path.expanduser("~"), "Desktop",
-                            f"megaadb_errors_{int(time.time())}.txt")
-        try:
-            content = self.autofix_log_widget.get("1.0", "end")
-            with open(dest, "w", encoding="utf-8") as f:
-                f.write(f"MegaADB V6 Error Log\n{time.strftime('%Y-%m-%d %H:%M:%S')}\n\n")
-                f.write(content)
-            messagebox.showinfo("💾", f"Exported:\n{dest}")
-        except Exception as e:
-            messagebox.showerror("❌", str(e))
-
-    def _autofix_ai_last(self):
-        if not self.autofix_log:
-            messagebox.showinfo("ℹ️", "No errors logged yet.")
-            return
-        last = self.autofix_log[-1]
-        self._autofix_ai_analyze(last["error"], last["context"])
-
-    def _autofix_summary(self):
-        if not self.autofix_log:
-            messagebox.showinfo("📊", "No errors logged yet."); return
-        from collections import Counter
-        errors = Counter(e["context"] for e in self.autofix_log)
-        summary = "\n".join(f"  {count}x {ctx}" for ctx, count in errors.most_common(10))
-        self._show_popup("📊 Error Summary",
-            f"Total errors: {len(self.autofix_log)}\n"
-            f"Fixed: {self.autofix_stats['fixed']}\n"
-            f"Failed: {self.autofix_stats['failed']}\n\n"
-            f"Top errors:\n{summary}")
-
-    # ╔══════════════════════════════════════════════════════════════╗
     # ║  V6: TAB — DEVICE CLONER / TRANSFER WIZARD                  ║
     # ╚══════════════════════════════════════════════════════════════╝
     def _tab_device_cloner(self):
@@ -9288,105 +8827,6 @@ document.getElementById('cmd').addEventListener('keydown',e=>{{if(e.key==='Enter
         self.live_batt_var.set("BATT: --")
         self.live_temp_var.set("TEMP: --")
 
-    # ═══════════════════════════════════════════════════
-    #  NEW FEATURE: DEVICE NOTES
-    # ═══════════════════════════════════════════════════
-    def _tab_notes(self):
-        frame = ttk.Frame(self.nb, style="Dark.TFrame")
-        self.nb.add(frame, text="📝 Notes")
-        tk.Label(frame, text="📝 Device Notes", bg=BG, fg=PINK, font=FONT_BIG).pack(pady=(8,4))
-
-        top = tk.Frame(frame, bg=BG3, padx=10, pady=6)
-        top.pack(fill="x", padx=8, pady=4)
-        for txt, cmd, sty in [
-            ("💾 Save Note", self._notes_save, "G.TButton"),
-            ("📂 Load Note", self._notes_load, "B.TButton"),
-            ("🗑 Clear", self._notes_clear, "TButton"),
-            ("📋 Copy All", self._notes_copy, "TButton"),
-            ("📤 Export TXT", self._notes_export, "P.TButton"),
-        ]:
-            self._btn(top, txt, cmd, sty).pack(side="left", padx=3)
-
-        info_f = tk.Frame(frame, bg=BG2, padx=10, pady=4)
-        info_f.pack(fill="x", padx=8, pady=2)
-        self.notes_device_var = tk.StringVar(value="No device selected")
-        tk.Label(info_f, textvariable=self.notes_device_var,
-                 bg=BG2, fg=SUBTEXT, font=FONT_SM).pack(side="left")
-        self.notes_saved_var = tk.StringVar(value="")
-        tk.Label(info_f, textvariable=self.notes_saved_var,
-                 bg=BG2, fg=GREEN, font=FONT_SM).pack(side="right")
-
-        self.notes_text = tk.Text(frame, bg="#080816", fg=TEXT, font=("Consolas", 10),
-                                  relief="flat", wrap="word", padx=14, pady=10,
-                                  insertbackground=GREEN, selectbackground=PURPLE)
-        self.notes_text.pack(fill="both", expand=True, padx=8, pady=6)
-        self.notes_text.insert("1.0",
-            "# Device Notes\n"
-            "# Yahan apne device ke bare mein notes likh sakte hain\n"
-            "# (serial number, passwords, settings, backup dates, etc.)\n\n")
-
-    def _notes_save(self):
-        dev = self._dev()
-        key = dev if dev else "__no_device__"
-        content = self.notes_text.get("1.0", "end-1c")
-        self.notes_db[key] = content
-        # Save to file
-        notes_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".megaadb_notes.json")
-        try:
-            with open(notes_file, "w", encoding="utf-8") as f:
-                json.dump(self.notes_db, f, ensure_ascii=False, indent=2)
-            self.notes_saved_var.set(f"✅ Saved ({time.strftime('%H:%M:%S')})")
-            self.notes_device_var.set(f"Device: {key}")
-        except Exception as ex:
-            messagebox.showerror("❌", f"Save failed: {ex}", parent=self.root)
-
-    def _notes_load(self):
-        dev = self._dev()
-        key = dev if dev else "__no_device__"
-        notes_file = os.path.join(os.path.dirname(os.path.abspath(__file__)), ".megaadb_notes.json")
-        try:
-            if os.path.exists(notes_file):
-                with open(notes_file, encoding="utf-8") as f:
-                    self.notes_db = json.load(f)
-        except Exception:
-            pass
-        content = self.notes_db.get(key, "")
-        if content:
-            self.notes_text.delete("1.0", "end")
-            self.notes_text.insert("1.0", content)
-            self.notes_device_var.set(f"Device: {key}")
-            self.notes_saved_var.set("✅ Loaded")
-        else:
-            messagebox.showinfo("ℹ️", f"No notes found for:\n{key}", parent=self.root)
-
-    def _notes_clear(self):
-        if messagebox.askyesno("🗑", "Clear all notes?", parent=self.root):
-            self.notes_text.delete("1.0", "end")
-            self.notes_saved_var.set("")
-
-    def _notes_copy(self):
-        content = self.notes_text.get("1.0", "end-1c")
-        self.root.clipboard_clear()
-        self.root.clipboard_append(content)
-        self.notes_saved_var.set("📋 Copied!")
-
-    def _notes_export(self):
-        from tkinter import filedialog
-        dev = self._dev() or "no_device"
-        fname = f"notes_{dev}_{time.strftime('%Y%m%d_%H%M%S')}.txt"
-        dest = filedialog.asksaveasfilename(
-            defaultextension=".txt",
-            initialfile=fname,
-            filetypes=[("Text files", "*.txt"), ("All files", "*.*")],
-            parent=self.root)
-        if dest:
-            try:
-                with open(dest, "w", encoding="utf-8") as f:
-                    f.write(self.notes_text.get("1.0", "end-1c"))
-                self.notes_saved_var.set(f"✅ Exported!")
-                messagebox.showinfo("✅", f"Exported to:\n{dest}", parent=self.root)
-            except Exception as ex:
-                messagebox.showerror("❌", f"Export failed: {ex}", parent=self.root)
 
     # ═══════════════════════════════════════════════════════════
     #  🔧 PHONE REPAIR TOOLS TAB

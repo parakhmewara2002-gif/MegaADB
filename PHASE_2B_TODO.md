@@ -12,12 +12,12 @@
 | | Count | Notes |
 |---|---|---|
 | **Total tabs** in original app | 91 (47 baseline + 44 added in v7.1-v7.17) | |
-| **Extracted to package** | 23 | `src/megaadb/tabs/*.py` |
-| **Remaining in main file** | **68** | Mixed batch |
-| **Main file lines** | 25,021 (was 28,164) | |
+| **Extracted to package** | 28 | `src/megaadb/tabs/*.py` |
+| **Remaining in main file** | **63** | Mixed batch |
+| **Main file lines** | 24,465 (was 28,164) | |
 
 ```
-Progress: ███████              25% of total tabs extracted
+Progress: █████████            31% of total tabs extracted
 ```
 
 ---
@@ -152,13 +152,14 @@ git commit -m "refactor(phase-2B): extract <name> tab (<NEW_COUNT> of 91 — <PC
 
 ## 📋 Remaining 68 tabs (alphabetical)
 
-### Already extracted ✅ (23 tabs in `src/megaadb/tabs/`)
-automation, apk_builder, apk_re, backup_pro, battery_lab, bridge, camera_pro,
-device_farm, display_lab, game_booster, magisk_patcher, mini_tools,
-multi_transfer, notif_history, phone_servers, profiler, scrcpy_pro,
-split_apk, stalkerware, thermal, tutorial, tv_watch_iot, webhook
+### Already extracted ✅ (28 tabs in `src/megaadb/tabs/`)
+automation, apk_builder, apk_re, autofix_center, backup_pro, battery_lab,
+bridge, camera_pro, device_farm, device_info, display_lab, game_booster,
+magisk_patcher, mini_tools, multi_transfer, notes, notif_history,
+performance, phone_servers, profiler, scrcpy_pro, security, split_apk,
+stalkerware, thermal, tutorial, tv_watch_iot, webhook
 
-### Remaining ⏳ (68 tabs)
+### Remaining ⏳ (63 tabs)
 
 #### Original baseline (44 tabs from v7.0 — mostly small-medium, 50-200 lines each)
 
@@ -168,7 +169,6 @@ app_analyzer      — APK static analysis
 app_locker        — Per-app lock UI
 apps              — App manager (install/uninstall/launch)
 auto_backup       — Scheduled backups
-autofix_center    — Auto-fix common issues
 backup_restore    — Basic backup tab (the older one)
 battery           — Basic battery info (the older one)
 bootloader        — Bootloader unlock guide + actions
@@ -177,7 +177,6 @@ cmd_history       — Command history
 crash_analyzer    — App crash debugger + AI
 dashboard         — Overview screen (built early — visible on startup)
 device_cloner     — Device cloner tab
-device_info       — Device fingerprint
 display           — Basic display info (the older one)
 driver_install    — USB driver installer guide
 exe_builder       — PyInstaller builder
@@ -190,16 +189,13 @@ macro_recorder    — Touch macro record/replay
 malware_scanner   — Basic malware scan (the older one — "Scanner" tab)
 multi_device      — Multiple ADB devices
 network           — Basic WiFi/data info
-notes             — In-app notes
 pdf_reports       — Generate reports
-performance       — Performance overview
 permission_manager — Permission audit
 phone_repair      — Repair toolkit (large — 3000+ lines, has many submodules)
 photo_transfer    — Photo transfer
 rom_flash         — Custom ROM flash helper
 root_tools        — Root tools (sub-tabbed)
 screen_mirror     — Screen mirror (original — scrcpy launcher)
-security          — App permission audit (basic)
 settings_v5       — Settings tab (large — 500+ lines)
 sms_backup_pro    — Advanced SMS export
 sms_contacts      — SMS + contacts management
@@ -244,8 +240,8 @@ usb_mode_detector — USB mode detector (~180 lines, USES USB_MODE_IDS from conf
 
 Start with **small + simple** tabs to build momentum, then tackle big complex ones:
 
-### Batch A (5 small): ~600 lines
-notes, security, device_info, performance, autofix_center
+### Batch A (5 small): ~600 lines ✅ DONE
+~~notes, security, device_info, performance, autofix_center~~
 
 ### Batch B (5 small): ~700 lines
 display, battery, network, multi_device, dashboard
@@ -389,5 +385,5 @@ file becomes a thin entry point (~200 lines).
 
 ---
 
-**Last updated**: 2026-05-24 — after 6 commits, 23 tabs extracted.
-**Latest commit**: `42e0399 refactor(phase-2B): extract device_farm (23 of 83 — 28%)`
+**Last updated**: 2026-05-24 — after 7 commits, 28 tabs extracted.
+**Latest commit**: `refactor(phase-2B): extract Batch A — 5 small tabs (28 of 91 — 31%)`
