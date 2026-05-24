@@ -15,7 +15,7 @@ from tkinter import ttk, messagebox, simpledialog
 from typing import TYPE_CHECKING
 
 from megaadb.config import (
-    BG, BG3, ENTRY_BG, BLUE, GREEN, RED, SUBTEXT, TEXT, YELLOW,
+    BG, BG3, ENTRY_BG, BLUE, GREEN, RED, TEXT, YELLOW,
     FONT, FONT_B, FONT_BIG,
 )
 from megaadb.tabs._base import TabMixinBase

@@ -614,7 +614,7 @@ class K3AiTabMixin(TabMixinBase):
 
                 self.root.after(0, _show)
             except Exception as e:
-                self.root.after(0, lambda: messagebox.showerror("Diff Error", str(e)))
+                self.root.after(0, lambda err=e: messagebox.showerror("Diff Error", str(err)))
 
         threading.Thread(target=_do, daemon=True).start()
 
@@ -883,7 +883,7 @@ class K3AiTabMixin(TabMixinBase):
                       on_chunk=on_chunk, on_done=on_done, on_error=on_error)
 
     def _k3_render_ai_fix(self, bug_type, pkg, response):
-        self._k3_log_fix(f"📋 Diagnosis:\n", "header")
+        self._k3_log_fix("📋 Diagnosis:\n", "header")
         cmds = []
         for line in response.splitlines():
             if line.startswith("CMD:"):

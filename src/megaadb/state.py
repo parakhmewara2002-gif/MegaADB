@@ -20,7 +20,7 @@ import os
 import sys
 import time
 import tkinter as tk
-from tkinter import ttk, messagebox, simpledialog, filedialog
+from tkinter import messagebox, simpledialog, filedialog
 from typing import TYPE_CHECKING
 
 from megaadb.config import APP_VERSION

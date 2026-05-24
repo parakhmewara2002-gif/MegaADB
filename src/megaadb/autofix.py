@@ -30,7 +30,7 @@ import tkinter as tk
 
 from megaadb.config import (
     NO_WINDOW, ADB_PATH,
-    RED, SUCCESS, WARNING,
+    GREEN, RED, SUCCESS, WARNING,
 )
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -61,7 +61,6 @@ class AutofixMixin:
 
     def _autofix_try_fix(self, exc, context):
         """Try to fix common errors automatically. Returns True if fixed."""
-        import importlib
         err = str(exc)
         etype = type(exc).__name__
 

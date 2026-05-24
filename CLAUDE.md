@@ -92,7 +92,7 @@ fallbacks). This means edits to either location won't break the other.
 | Phase 2B — Tab mixin extraction | ✅ done | **91 / 91 (100%)** |
 | Phase 2C — Helper extract (`_btn`, `_log_widget`, `_adb`, ...) | ✅ done | **8 sub-mixins; main = 1,353 lines (−95% from 28,164)** |
 | Phase 2C — Helper extract (`_btn`, `_log_widget`, `_adb`) | ⏳ pending | 0% |
-| Phase 3 — Tests + CI (pytest + GitHub Actions) | ⏳ pending | 0% |
+| Phase 3 — Tests + CI (pytest + GitHub Actions) | ✅ done | 100% |
 | Phase 4 — Distribution (.exe / .deb / installer) | ⏳ pending | 0% |
 | Phase 5 — Polish (logo, demo video, landing) | ⏳ pending | 0% |
 

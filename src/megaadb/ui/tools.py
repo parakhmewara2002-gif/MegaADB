@@ -15,22 +15,17 @@ Pulled out of main MegaADB in Phase 2C.
 
 from __future__ import annotations
 
-import json
 import os
-import subprocess
 import sys
 import threading
 import time
-import urllib.request
-import webbrowser
 import tkinter as tk
-from tkinter import ttk, messagebox, simpledialog, filedialog, scrolledtext
+from tkinter import ttk, messagebox, simpledialog, filedialog
 from typing import TYPE_CHECKING
 
 from megaadb.config import (
-    NO_WINDOW, ADB_PATH, APP_VERSION, APP_VERSION_NUM,
-    BG, BG2, BG3, PANEL, ENTRY_BG, ACCENT,
-    BLUE, GREEN, ORANGE, PURPLE, RED, SUBTEXT, SUCCESS, TEAL, TEXT, WARNING, YELLOW,
+    APP_VERSION_NUM,
+    BG, BG2, BG3, PANEL, BLUE, GREEN, RED, SUBTEXT, SUCCESS, TEXT, YELLOW,
     FONT, FONT_B, FONT_BIG, FONT_SM,
 )
 
@@ -60,7 +55,7 @@ class UtilToolsMixin:
             self._start_prog()
             self._log(self.backup_log, "🔐 Encrypting backup...\n", YELLOW)
             try:
-                import hashlib, os as _os, struct
+                import hashlib, os as _os
                 # Derive 32-byte key + 16-byte IV via SHA-256 + salt
                 salt = _os.urandom(16)
                 key_material = hashlib.pbkdf2_hmac("sha256", pw.encode("utf-8"), salt, 100_000)
@@ -806,7 +801,7 @@ class UtilToolsMixin:
                         out, _, _ = self._shell("content query --uri content://contacts/phones/ 2>/dev/null | head -200")
                         with open(vcf_dest, "w", encoding="utf-8") as f:
                             f.write(out)
-                        self._log(mig_log, f"    ✅ Contacts exported\n", SUCCESS)
+                        self._log(mig_log, "    ✅ Contacts exported\n", SUCCESS)
                     else:
                         for path in pull_map.get(item, []):
                             out2, _, _ = self._shell(f"ls '{path}' 2>/dev/null")
@@ -814,7 +809,7 @@ class UtilToolsMixin:
                                 self._adb(["pull", path, dest], timeout=600)
                                 self._log(mig_log, f"    ✅ {path}\n", SUCCESS)
                                 break
-                self._log(mig_log, f"\n✅ Backup done! Connect NEW device, then click 'Restore →'\n", SUCCESS)
+                self._log(mig_log, "\n✅ Backup done! Connect NEW device, then click 'Restore →'\n", SUCCESS)
                 self._stop_prog()
             threading.Thread(target=_do, daemon=True).start()
 
@@ -832,7 +827,7 @@ class UtilToolsMixin:
                     if os.path.isdir(item_path):
                         self._log(mig_log, f"  📦 Pushing {item}...\n", YELLOW)
                         self._adb(["push", item_path, "/sdcard/"], timeout=600)
-                        self._log(mig_log, f"    ✅ Done\n", SUCCESS)
+                        self._log(mig_log, "    ✅ Done\n", SUCCESS)
                 self._log(mig_log, "\n✅ Migration complete!\n", SUCCESS)
                 self._stop_prog()
             threading.Thread(target=_do, daemon=True).start()

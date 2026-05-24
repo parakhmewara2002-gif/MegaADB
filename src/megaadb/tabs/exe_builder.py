@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 from megaadb.config import (
     NO_WINDOW,
     BG, BG2, BG3, PANEL, BLUE, GREEN, PURPLE, SUBTEXT, TEAL, TEXT,
-    FONT, FONT_B, FONT_BIG,
+    FONT, FONT_B,
 )
 from megaadb.tabs._base import TabMixinBase
 
@@ -365,7 +365,7 @@ class ExeBuilderTabMixin(TabMixinBase):
         exe_path = os.path.join(dist, f"{name}.exe")
         if rc == 0 and os.path.exists(exe_path):
             size_mb = os.path.getsize(exe_path) / 1_048_576
-            self._exe_log_write(f"\n✅ BUILD SUCCESS!\n")
+            self._exe_log_write("\n✅ BUILD SUCCESS!\n")
             self._exe_log_write(f"  File : {exe_path}\n")
             self._exe_log_write(f"  Size : {size_mb:.1f} MB\n")
             self._exe_set_prog(f"✅ Built: {name}.exe  ({size_mb:.1f} MB)", 90)

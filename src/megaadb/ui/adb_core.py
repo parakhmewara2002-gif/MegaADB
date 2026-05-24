@@ -122,7 +122,7 @@ class AdbCoreMixin:
                     if os.path.exists(s):
                         shutil.copy2(s, os.path.join(ADB_DIR, f))
                 self._setstatus("✅ ADB ready!")
-            except Exception as e:
+            except Exception:
                 # Feature 7: Offline ADB fallback with helpful message
                 msg = (
                     f"❌ ADB download failed — No internet connection.\n\n"
@@ -132,7 +132,7 @@ class AdbCoreMixin:
                     f"3. Click Scan\n\n"
                     f"Or use '📂 Browse ADB' button in Drivers tab."
                 )
-                self._setstatus(f"❌ ADB download failed — No internet")
+                self._setstatus("❌ ADB download failed — No internet")
                 self.root.after(0, lambda m=msg: messagebox.showerror("ADB Download Failed", m))
             self._stop_prog()
         else:

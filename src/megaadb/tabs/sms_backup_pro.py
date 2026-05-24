@@ -18,7 +18,7 @@ from tkinter import ttk, filedialog
 from typing import TYPE_CHECKING
 
 from megaadb.config import (
-    BG, BG2, BG3, PANEL, GREEN, RED, SUCCESS, TEXT, WARNING,
+    BG, BG3, PANEL, GREEN, RED, SUCCESS, TEXT, WARNING,
     FONT, FONT_B, FONT_BIG,
 )
 from megaadb.tabs._base import TabMixinBase

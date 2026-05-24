@@ -24,18 +24,15 @@ import os
 import subprocess
 import sys
 import threading
-import time
 import urllib.request
 import urllib.parse
 import tkinter as tk
-from tkinter import ttk, messagebox, simpledialog, filedialog, scrolledtext
+from tkinter import messagebox, filedialog, scrolledtext
 from typing import TYPE_CHECKING
 
 from megaadb.config import (
     NO_WINDOW, ADB_PATH,
-    BG, BG2, BG3, PANEL,
-    BLUE, GREEN, ORANGE, PURPLE, RED, SUBTEXT, SUCCESS, TEXT, WARNING, YELLOW,
-    FONT, FONT_B, FONT_BIG, FONT_SM,
+    BG, GREEN, RED, SUCCESS, FONT_B, FONT_BIG,
 )
 
 if TYPE_CHECKING:  # pragma: no cover

@@ -84,7 +84,7 @@ class BackupRestoreTabMixin(TabMixinBase):
             out,err,rc = self._adb(["backup","-all","-f",dest], timeout=600)
             if rc == 0:
                 self._backup_write_checksum(dest)
-                self._log(self.backup_log,f"✅ Done! Checksum saved.\n", SUCCESS)
+                self._log(self.backup_log,"✅ Done! Checksum saved.\n", SUCCESS)
             else:
                 self._log(self.backup_log,f"⚠ {err[:200]}\n", RED)
             self._stop_prog()
@@ -167,7 +167,7 @@ class BackupRestoreTabMixin(TabMixinBase):
                 total_new += 1
             with open(ts_file, "w", encoding="utf-8") as f:
                 f.write(str(int(time.time())))
-            self._log(self.backup_log, f"✅ Incremental backup done! Timestamp saved.\n", SUCCESS)
+            self._log(self.backup_log, "✅ Incremental backup done! Timestamp saved.\n", SUCCESS)
             self._stop_prog()
         threading.Thread(target=_do, daemon=True).start()
 

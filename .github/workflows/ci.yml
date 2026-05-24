@@ -1,0 +1,91 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Cancel in-progress runs when a new commit lands on the same branch
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: pytest · py${{ matrix.python }} · ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest]
+        python: ["3.10", "3.11", "3.12"]
+        include:
+          # also smoke-test on the lowest supported Python on a recent ubuntu
+          - os: ubuntu-latest
+            python: "3.9"
+          # macOS / Windows smoke on the project's primary Python
+          - os: macos-latest
+            python: "3.12"
+          - os: windows-latest
+            python: "3.12"
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+          cache: pip
+
+      - name: Install system Tk (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y python3-tk
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          # Test deps + a minimal runtime dep so tab mixins importing
+          # cryptography / Pillow / etc. don't ImportError during collection.
+          pip install pytest
+          # Install only the truly-required runtime libs to keep CI fast.
+          # PIL / requests / cryptography / qrcode are imported lazily inside
+          # methods on most tabs, so we skip them — pytest collection will not
+          # hit those imports.
+
+      - name: Show environment
+        run: |
+          python --version
+          pip --version
+          pytest --version
+          python -c "import tkinter; print('tkinter OK')"
+
+      - name: Run pytest
+        run: pytest tests/ -v --tb=short
+
+  lint:
+    name: ruff lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install ruff
+        run: pip install "ruff>=0.4"
+
+      - name: Run ruff (errors only, non-blocking warnings)
+        # Phase 3 baseline: fail only on real errors —
+        # E9xx (syntax) + F4xx (imports) + F6xx (statements) +
+        # F821 (undefined names) + F901 (raise NotImplemented).
+        # F841 (unused locals) / F541 (empty f-strings) are reported but
+        # don't fail the build yet.
+        run: |
+          ruff check --select E9,F4,F6,F821,F901 --output-format=github src/ tests/ MegaADB_V7_ULTRA_PRO.py
+          # Soft-fail warning pass for visibility
+          ruff check --output-format=github src/ tests/ || true

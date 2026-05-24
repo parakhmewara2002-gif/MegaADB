@@ -553,7 +553,7 @@ class PcAntivirusTabMixin(TabMixinBase):
                 self._log(self.av_log, f"[{i}/{len(pkgs)}] {pkg}...\n", BLUE)
                 local = self._av_pull_apk(pkg)
                 if not local:
-                    self._log(self.av_log, f"  ❌ pull failed\n", YELLOW)
+                    self._log(self.av_log, "  ❌ pull failed\n", YELLOW)
                     continue
                 self._av_scan_and_add_row(pkg, local)
                 scanned += 1
@@ -830,7 +830,7 @@ Raw AV output:
             self._log(self.av_log, f"  ❌ Read error: {e}\n", RED)
             return None
         if len(fbytes) > 100*1024*1024:
-            self._log(self.av_log, f"  ⚠ File too large for HA free tier (>100MB)\n", YELLOW)
+            self._log(self.av_log, "  ⚠ File too large for HA free tier (>100MB)\n", YELLOW)
             return None
         self._log(self.av_log, f"  📤 Submitting {label or os.path.basename(path)} ({self._fmt_bytes(len(fbytes))})...\n", BLUE)
         # environment_id 200 = Android Static + Dynamic on emulator (for APKs)

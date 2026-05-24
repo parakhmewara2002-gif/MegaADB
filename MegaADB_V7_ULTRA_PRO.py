@@ -1,10 +1,8 @@
 import tkinter as tk
-from tkinter import ttk, messagebox, filedialog, simpledialog, scrolledtext
-import subprocess, threading, os, sys, zipfile, urllib.request, shutil, time, webbrowser, json
+from tkinter import ttk
+import subprocess, threading, os, sys
 import logging
 import logging.handlers
-from pathlib import Path
-from datetime import datetime
 
 # ─────────────────────────────────────────
 #  PHASE 2A REFACTOR — import from megaadb package

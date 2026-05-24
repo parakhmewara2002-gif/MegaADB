@@ -86,7 +86,7 @@ class AppsTabMixin(TabMixinBase):
         cached = self._app_list_cache.get(cache_key)
         if cached and (time.time() - cached[0]) < self._app_cache_ttl:
             self.root.after(0, lambda: self._populate_apps(cached[1]))
-            self._setstatus(f"✅ Apps (cached)")
+            self._setstatus("✅ Apps (cached)")
         else:
             out, _, _ = self._adb(["shell", f"pm list packages {flags}"], timeout=60)
             self._app_list_cache[cache_key] = (time.time(), out)

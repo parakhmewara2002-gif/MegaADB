@@ -498,13 +498,13 @@ class UniversalFlasherTabMixin(TabMixinBase):
         elif m == "fastboot script":
             steps.append(("fastboot_script", f"📜 Run {meta['files'].get('script','flash-all script')}"))
         elif m == "fastboot flash_all":
-            steps.append(("fastboot_flash_all", f"📜 Xiaomi flash_all"))
+            steps.append(("fastboot_flash_all", "📜 Xiaomi flash_all"))
         elif m == "extract+fastboot":
             steps.append(("zip_extract_flash", "📦 Extract ZIP + flash each .img"))
         elif m == "adb sideload":
             steps.append(("adb_sideload", f"📲 adb sideload {os.path.basename(meta['path'])}"))
         elif m == "magisk install-module":
-            steps.append(("magisk_module", f"🪄 magisk --install-module"))
+            steps.append(("magisk_module", "🪄 magisk --install-module"))
         elif m == "heimdall":
             steps.append(("heimdall_flash", "📲 Heimdall flash partitions from extracted TAR"))
         elif m == "edl.py":
@@ -813,7 +813,7 @@ class UniversalFlasherTabMixin(TabMixinBase):
             self._log(self.uf_log, "🔄 Rebooting\n", GREEN)
 
         else:
-            self._log(self.uf_log, f"  ⚠ Manual step — not auto-executed\n", YELLOW)
+            self._log(self.uf_log, "  ⚠ Manual step — not auto-executed\n", YELLOW)
 
     def _uf_formats_guide(self):
         guide = """📖 Supported Firmware Formats

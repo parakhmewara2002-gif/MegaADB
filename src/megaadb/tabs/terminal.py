@@ -25,7 +25,7 @@ from typing import TYPE_CHECKING
 from megaadb.config import (
     BG, BG2, BG3, PANEL, ACCENT,
     BLUE, GREEN, RED, SUBTEXT, SUCCESS, TEAL, TEXT, YELLOW,
-    FONT, FONT_B, FONT_BIG, FONT_SM,
+    FONT_B, FONT_BIG, FONT_SM,
 )
 from megaadb.tabs._base import TabMixinBase
 

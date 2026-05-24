@@ -2,11 +2,12 @@
 
 > **All-in-one Android device management toolkit** — 47 tabs covering everything from basic ADB to advanced forensics, firmware flashing, antivirus scanning, and AI-powered diagnostics.
 
+[![CI](https://github.com/uggamer/megaadb/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/uggamer/megaadb/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
 [![Python 3.8+](https://img.shields.io/badge/python-3.8+-blue.svg)](https://www.python.org/)
 [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey)]()
 [![Version](https://img.shields.io/badge/version-7.17-brightgreen)]()
-[![Tabs](https://img.shields.io/badge/tabs-47-purple)]()
+[![Tabs](https://img.shields.io/badge/tabs-91-purple)]()
 
 ---
 

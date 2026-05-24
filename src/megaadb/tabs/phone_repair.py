@@ -33,10 +33,10 @@ from tkinter import ttk, messagebox, simpledialog, filedialog
 from typing import TYPE_CHECKING
 
 from megaadb.config import (
-    NO_WINDOW, ADB_PATH, FASTBOOT_PATH,
-    BG, BG2, BG3, PANEL, ENTRY_BG, ACCENT,
-    BLUE, GREEN, ORANGE, PURPLE, RED, SUBTEXT, SUCCESS, TEAL, TEXT, WARNING, YELLOW,
-    FONT, FONT_B, FONT_BIG, FONT_SM,
+    NO_WINDOW, FASTBOOT_PATH,
+    BG, ENTRY_BG, ACCENT,
+    BLUE, FG, GREEN, PURPLE, RED, SUBTEXT, SUCCESS, TEAL, TEXT, YELLOW,
+    FONT_B, FONT_BIG, FONT_SM,
 )
 from megaadb.tabs._base import TabMixinBase
 
@@ -285,7 +285,6 @@ class PhoneRepairTabMixin(TabMixinBase):
             self._rlog("🔋 Battery Health Check:\n", YELLOW)
             out, _, _ = self._shell("dumpsys battery")
             # Parse key fields
-            import re
             fields = {
                 "Level":       r"level:\s*(\d+)",
                 "Health":      r"health:\s*(\d+)",
@@ -471,7 +470,6 @@ class PhoneRepairTabMixin(TabMixinBase):
             self._start_prog()
             self._rlog("🔌 Charging Port / Power Info:\n", YELLOW)
             out, _, _ = self._shell("dumpsys battery")
-            import re
             fields = {
                 "USB Type":      r"USB Type:\s*(.+)",
                 "Plugged":       r"plugged:\s*(\d+)",
@@ -1232,7 +1230,6 @@ Brand-specific notes:
             )
             lines = out.splitlines()
             def _parse_binder_str(l):
-                import re
                 parts = re.findall(r"'(.)'", l)
                 return "".join(parts).strip("\x00").strip() if parts else l.strip()
 
@@ -1404,7 +1401,7 @@ Brand-specific notes:
             self._start_prog()
             self._rlog("🔄 Rebuilding Dalvik / ART cache…\n", YELLOW)
             self._shell("stop")
-            import time; time.sleep(1)
+            time.sleep(1)
             o1, _, _ = self._shell("su -c 'rm -rf /data/dalvik-cache/* /data/art-cache/*' 2>&1")
             self._rlog(f"  Clear dalvik   : {o1.strip() or 'done'}\n")
             self._shell("start")
@@ -1571,12 +1568,12 @@ Brand-specific notes:
             lines3 = o3.splitlines()
             def _g(lst, i): return lst[i].strip() if i < len(lst) else "N/A"
             report_lines = [
-                f"╔══════════════════════════════════════════════════╗",
-                f"║       MEGAADB PHONE REPAIR DIAGNOSTIC REPORT     ║",
-                f"╚══════════════════════════════════════════════════╝",
+                "╔══════════════════════════════════════════════════╗",
+                "║       MEGAADB PHONE REPAIR DIAGNOSTIC REPORT     ║",
+                "╚══════════════════════════════════════════════════╝",
                 f"Generated : {now}",
-                f"",
-                f"── DEVICE ─────────────────────────────────────────",
+                "",
+                "── DEVICE ─────────────────────────────────────────",
                 f"  Model          : {_g(lines1,0)}",
                 f"  Brand          : {_g(lines1,1)}",
                 f"  Android        : {_g(lines1,2)}",
@@ -1585,8 +1582,8 @@ Brand-specific notes:
                 f"  Baseband       : {_g(lines1,5)}",
                 f"  Security Patch : {_g(lines1,6)}",
                 f"  BL Lock Status : {_g(lines1,7)}",
-                f"",
-                f"── HARDWARE ────────────────────────────────────────",
+                "",
+                "── HARDWARE ────────────────────────────────────────",
                 f"  Uptime         : {_g(lines2,0)}",
                 f"  Memory         : {_g(lines2,1)}",
                 f"  Storage /data  : {_g(lines2,2)}",
@@ -1598,14 +1595,14 @@ Brand-specific notes:
                 tc = int(temp_raw)/1000 if int(temp_raw)>1000 else int(temp_raw)
                 report_lines.append(f"  CPU Temp       : {tc:.1f}°C")
             report_lines += [
-                f"",
-                f"── SOFTWARE ────────────────────────────────────────",
+                "",
+                "── SOFTWARE ────────────────────────────────────────",
                 f"  Disabled Apps  : {_g(lines3,0)}",
                 f"  Enabled Apps   : {_g(lines3,1)}",
                 f"  Airplane Mode  : {'ON' if _g(lines3,2)=='1' else 'OFF'}",
                 f"  Lock Type Code : {_g(lines3,3)}",
-                f"",
-                f"══════════════════════════════════════════════════",
+                "",
+                "══════════════════════════════════════════════════",
             ]
             full_report = "\n".join(report_lines)
             self._repair_report_text = full_report
@@ -2788,7 +2785,7 @@ Brand-specific notes:
             self._rlog(f"  /cache         : {o3.strip()}\n")
             # MTK NvRAM reset
             o4, _, _ = self._shell("nvram_daemon 2>/dev/null & sleep 1; echo done")
-            self._rlog(f"  NvRAM daemon   : restarted\n")
+            self._rlog("  NvRAM daemon   : restarted\n")
             self._rlog("✅ Done. Reboot recommended.\n", SUCCESS)
             self._stop_prog()
         threading.Thread(target=_do, daemon=True).start()

@@ -189,7 +189,7 @@ need a MIC input. Use loopback / virtual audio device.
         self._adb(["forward","tcp:4747","tcp:4747"], timeout=10)
         cmd = ["droidcam-cli","-a","127.0.0.1","4747"]
         self._cmp_dc_proc = subprocess.Popen(cmd, creationflags=NO_WINDOW)
-        self._log(self.cmp_log, f"📷 DroidCam USB started → /dev/video0 (Linux)\n  Use in Zoom/Meet as 'DroidCam' webcam\n", GREEN)
+        self._log(self.cmp_log, "📷 DroidCam USB started → /dev/video0 (Linux)\n  Use in Zoom/Meet as 'DroidCam' webcam\n", GREEN)
 
     def _cmp_droidcam_wifi(self):
         ip = simpledialog.askstring("DroidCam WiFi","Phone IP shown in DroidCam app:", parent=self.root, initialvalue="192.168.1.100")

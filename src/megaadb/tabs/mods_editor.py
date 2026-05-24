@@ -302,9 +302,9 @@ debug.atrace.tags.enableflags=0
 
     def _md_change_mac_inner(self, mac):
         def _do():
-            for c in (f"ip link set wlan0 down",
+            for c in ("ip link set wlan0 down",
                        f"ip link set wlan0 address {mac}",
-                       f"ip link set wlan0 up"):
+                       "ip link set wlan0 up"):
                 self._adb(["shell","su","-c",c], timeout=10)
             self._log(self.md_log, f"🎲 Random MAC: {mac}\n", GREEN)
         threading.Thread(target=_do, daemon=True).start()

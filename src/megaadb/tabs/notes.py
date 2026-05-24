@@ -120,7 +120,7 @@ class NotesTabMixin(TabMixinBase):
             try:
                 with open(dest, "w", encoding="utf-8") as f:
                     f.write(self.notes_text.get("1.0", "end-1c"))
-                self.notes_saved_var.set(f"✅ Exported!")
+                self.notes_saved_var.set("✅ Exported!")
                 messagebox.showinfo("✅", f"Exported to:\n{dest}", parent=self.root)
             except Exception as ex:
                 messagebox.showerror("❌", f"Export failed: {ex}", parent=self.root)

@@ -12,7 +12,7 @@ from typing import TYPE_CHECKING
 
 from megaadb.config import (
     BG, BG3, PANEL, BLUE, GREEN, RED, YELLOW, ORANGE, TEXT, SUBTEXT,
-    FONT, FONT_BIG,
+    FONT, FONT_BIG, FONT_SM,
 )
 from megaadb.tabs._base import TabMixinBase
 

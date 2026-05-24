@@ -21,7 +21,7 @@ from tkinter import ttk, messagebox, scrolledtext
 from typing import TYPE_CHECKING
 
 from megaadb.config import (
-    BG, BG2, BG3, PANEL,
+    BG2, BG3, PANEL,
     BLUE, GREEN, RED, SUBTEXT, SUCCESS, TEXT, WARNING, YELLOW,
     FONT, FONT_B, FONT_BIG,
 )
