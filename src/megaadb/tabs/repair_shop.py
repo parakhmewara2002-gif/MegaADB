@@ -131,6 +131,7 @@ class RepairShopTabMixin(TabMixinBase):
             messagebox.showwarning("📱", "No device connected.")
             return
         def _do():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.READ_PHONE_STATE"], timeout=8)
             self._start_prog()
             info = []
             cmds = [

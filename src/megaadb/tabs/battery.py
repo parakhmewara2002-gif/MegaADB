@@ -49,6 +49,7 @@ class BatteryTabMixin(TabMixinBase):
     # ─────────────────────────────────────────
     def _load_battery(self):
         def _do():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.BATTERY_STATS"], timeout=8)
             out, _, _ = self._shell("dumpsys battery")
             self.root.after(0, lambda: self._set_text(self.batt_text, out))
             lvl_m = re.search(r"level:\s*(\d+)", out)

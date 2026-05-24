@@ -51,6 +51,7 @@ class SmsBackupProTabMixin(TabMixinBase):
 
     def _sms_list(self):
         def _do():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.READ_SMS"], timeout=8)
             self._start_prog()
             self._log(self.sms_log,"📱 Reading SMS...\n",GREEN)
             out,err,rc=self._adb(["shell",

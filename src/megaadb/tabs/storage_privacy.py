@@ -253,6 +253,8 @@ ON PC:
 
     def _sp_mic_cam_log(self):
         def _do():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.DUMP"], timeout=8)
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.PACKAGE_USAGE_STATS"], timeout=8)
             out, _, _ = self._shell("dumpsys appops | grep -A2 'CAMERA\\|RECORD_AUDIO'", timeout=15)
             self._log(self.sp_log, "🎤 Mic/Cam ops (recent):\n" + (out or "(empty)") + "\n", BLUE)
         threading.Thread(target=_do, daemon=True).start()

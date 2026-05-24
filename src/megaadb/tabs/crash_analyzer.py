@@ -78,6 +78,8 @@ class CrashAnalyzerTabMixin(TabMixinBase):
 
     def _crash_scan(self):
         def _do():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.READ_LOGS"], timeout=8)
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.DUMP"], timeout=8)
             self._start_prog()
             self._log(self.crash_log, "🔍 Scanning for crashes...\n", GREEN)
             n = self.crash_lines_var.get()

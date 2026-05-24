@@ -171,6 +171,7 @@ class AppAnalyzerTabMixin(TabMixinBase):
         if not target: return
         pkg = target if ttype == "package" else os.path.basename(target).replace(".apk","")
         def _do():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.DUMP"], timeout=8)
             self._start_prog()
             self._log(self.apk_log, f"\n📊 STORAGE: {pkg}\n" + "="*40 + "\n", GREEN)
             out, _, _ = self._adb(["shell", f"dumpsys diskstats 2>/dev/null | grep -A5 '{pkg}'"], timeout=10)
@@ -197,6 +198,8 @@ class AppAnalyzerTabMixin(TabMixinBase):
         if not target: return
         pkg = target if ttype == "package" else os.path.basename(target).replace(".apk","")
         def _do():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.BATTERY_STATS"], timeout=8)
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.DUMP"], timeout=8)
             self._start_prog()
             self._log(self.apk_log, f"\n🔋 BATTERY USAGE: {pkg}\n" + "="*40 + "\n", GREEN)
             out, _, _ = self._adb(["shell",

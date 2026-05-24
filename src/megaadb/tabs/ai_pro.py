@@ -209,6 +209,8 @@ Models auto-downloaded on first use (~150MB for 'base').
 
     def _ai_logcat_capture(self):
         def _do():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.READ_LOGS"], timeout=8)
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.DUMP"], timeout=8)
             self._start_prog()
             self._log(self.ai_log, "📜 Capturing 200 lines...\n", BLUE)
             self._adb(["logcat","-c"], timeout=5)

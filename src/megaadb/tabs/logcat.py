@@ -101,6 +101,8 @@ class LogcatTabMixin(TabMixinBase):
         threading.Thread(target=self._logcat_thread, daemon=True).start()
 
     def _logcat_thread(self):
+        self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.READ_LOGS"], timeout=8)
+        self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.DUMP"], timeout=8)
         dev = self._dev()
         level = self.log_level.get()
         cmd = [ADB_PATH]

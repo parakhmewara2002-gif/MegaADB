@@ -338,6 +338,9 @@ class DevToolsTabMixin(TabMixinBase):
         if self.dt_cp_proj.get(): args += ["--projection", self.dt_cp_proj.get()]
         if self.dt_cp_where.get(): args += ["--where", self.dt_cp_where.get()]
         def _do():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.READ_SMS"], timeout=8)
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.READ_CONTACTS"], timeout=8)
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.READ_CALL_LOG"], timeout=8)
             self._start_prog()
             out, err, _ = self._adb(args, timeout=30)
             self._log(self.dt_cp_log, (out or err or "(empty)") + "\n")

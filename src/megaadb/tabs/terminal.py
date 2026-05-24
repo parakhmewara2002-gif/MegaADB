@@ -118,6 +118,9 @@ class TerminalTabMixin(TabMixinBase):
         dev = self._dev()
 
         def _do():
+            if "logcat" in cmd:
+                self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.READ_LOGS"], timeout=8)
+                self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.DUMP"], timeout=8)
             if cmd.startswith("adb "):
                 args = cmd.split()[1:]
                 if dev: args = ["-s",dev]+args

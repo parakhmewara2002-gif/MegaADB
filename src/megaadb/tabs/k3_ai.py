@@ -765,6 +765,8 @@ class K3AiTabMixin(TabMixinBase):
         self._k3_log_live("⏹ Monitor stopped.\n", "ok")
 
     def _k3_monitor_loop(self):
+        self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.READ_LOGS"], timeout=8)
+        self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.DUMP"], timeout=8)
         import subprocess
         import re
         from megaadb.config import NO_WINDOW

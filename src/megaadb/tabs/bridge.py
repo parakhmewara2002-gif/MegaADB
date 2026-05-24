@@ -84,6 +84,7 @@ class BridgeTabMixin(TabMixinBase):
             return
         self._bg_notif_running = True
         self._log(self.bg_log, "🔔 Mirror started — every new notification → PC popup\n", GREEN)
+        self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.DUMP"], timeout=8)
 
         def _loop():
             last_sig = ""
@@ -112,6 +113,7 @@ class BridgeTabMixin(TabMixinBase):
         self._log(self.bg_log, f"📤 SMS intent sent to {to}\n", GREEN)
 
     def _bg_sms_inbox(self):
+        self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.READ_SMS"], timeout=8)
         out, _, _ = self._adb(["shell", "content", "query", "--uri", "content://sms/inbox",
                                 "--projection", "address:date:body"], timeout=30)
         self._show_popup("💬 SMS Inbox", out or "(empty/no perm)")

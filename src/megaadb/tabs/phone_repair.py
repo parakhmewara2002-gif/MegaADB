@@ -280,6 +280,9 @@ class PhoneRepairTabMixin(TabMixinBase):
     def _hw_battery_health(self):
         if not self._dev(): messagebox.showwarning("📱", "No device connected."); return
         def _do():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.DUMP"], timeout=8)
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.BATTERY_STATS"], timeout=8)
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.READ_PHONE_STATE"], timeout=8)
             self._start_prog()
             self._rlog("🔋 Battery Health Check:\n", YELLOW)
             out, _, _ = self._shell("dumpsys battery")
@@ -1215,6 +1218,7 @@ Brand-specific notes:
     def _net_imei_info(self):
         if not self._dev(): messagebox.showwarning("📱", "No device connected."); return
         def _do():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.READ_PHONE_STATE"], timeout=8)
             self._start_prog()
             self._rlog("📶 IMEI & Network Info:\n", YELLOW)
             out, _, _ = self._shell(

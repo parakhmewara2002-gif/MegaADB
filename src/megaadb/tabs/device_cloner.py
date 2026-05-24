@@ -134,6 +134,7 @@ class DeviceClonerTabMixin(TabMixinBase):
         if not src_entry or "Select" in src_entry:
             messagebox.showwarning("⚠️", "Source device select karo"); return
         def _do():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.READ_CONTACTS"], timeout=8)
             self._start_prog()
             self._log(self.clone_log, f"🔍 Analyzing {src_entry}...\n", GREEN)
             checks = [
