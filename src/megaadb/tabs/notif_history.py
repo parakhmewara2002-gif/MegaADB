@@ -64,9 +64,10 @@ class NotifHistoryTabMixin(TabMixinBase):
 
     def _nh_dismissed(self):
         def _do():
-            out, _, _ = self._adb(
-                ["shell", "dumpsys", "notification", "--noredact", "|", "grep", "-A", "3", "HISTORY"], timeout=15)
-            self._log(self.nh_log, "🗑 History (recent):\n" + (out or "")[:5000] + "\n", YELLOW)
+            out, _, _ = self._shell("dumpsys notification --noredact 2>/dev/null | grep -A 3 HISTORY", timeout=15)
+            if not out or len(out.strip()) < 10:
+                out, _, _ = self._shell("dumpsys notification --noredact 2>/dev/null | tail -100", timeout=15)
+            self._log(self.nh_log, "🗑 History (recent):\n" + (out or "(empty — no dismissed notifications or permission needed)")[:5000] + "\n", YELLOW)
         threading.Thread(target=_do, daemon=True).start()
 
     def _nh_search_pkg(self):

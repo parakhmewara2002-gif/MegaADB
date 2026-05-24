@@ -12,7 +12,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, filedialog, scrolledtext
 from typing import TYPE_CHECKING
 
-from megaadb.config import BG3, TEXT
+from megaadb.config import BG3, GREEN, YELLOW, TEXT
 from megaadb.tabs._base import TabMixinBase
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -85,15 +85,23 @@ class SmsContactsTabMixin(TabMixinBase):
         messagebox.showinfo("ℹ",f"VCF pushed to {dest}\nImport from Contacts app → Import")
 
     def _backup_sms(self):
-        out,_,_ = self._shell("content query --uri content://sms/inbox --projection address:body:date 2>/dev/null | head -100")
-        if out:
-            self._show_popup("📱 SMS Inbox (first 100)", out)
-        else:
-            messagebox.showinfo("ℹ","SMS access needs root or special permission on Android 9+")
+        def _do():
+            self._sc_auto_grant_perms()
+            out,_,_ = self._shell("content query --uri content://sms/inbox --projection address:body:date 2>/dev/null | head -100")
+            if out and "Row:" in out:
+                readable = self._sc_format_rows(out)
+                self.root.after(0, lambda: self._show_popup("📱 SMS Inbox (first 100)", readable))
+            else:
+                self.root.after(0, lambda: self._set_text(self.sms_text,
+                    "⚠ SMS empty or permission denied.\n"
+                    "Press '🔑 Grant READ_SMS' button above, then retry.\n\n"
+                    "Note: Android 9+ restricts SMS access without app being default SMS app.\n"
+                    "Raw output:\n" + (out or "(empty)")))
+        threading.Thread(target=_do, daemon=True).start()
 
     def _show_contacts(self):
-        """Show contacts - tries multiple URIs for compatibility."""
         def _do():
+            self._sc_auto_grant_perms()
             uris = [
                 "content://contacts/phones/ --projection display_name:number",
                 "content://com.android.contacts/data --projection data1,mimetype",
@@ -101,31 +109,75 @@ class SmsContactsTabMixin(TabMixinBase):
             ]
             result = ""
             for uri in uris:
-                out, _, rc = self._adb(["shell",
-                    f"content query --uri {uri} 2>/dev/null | head -30"], timeout=15)
+                out, _, _ = self._shell(f"content query --uri {uri} 2>/dev/null | head -50", timeout=15)
                 if out.strip() and "Row:" in out:
-                    result = out
+                    result = self._sc_format_rows(out)
                     break
             if not result:
                 result = (
-                    "⚠️  Contacts access restricted on Android 10+\n\n"
-                    "Solutions:\n"
-                    "1. Grant READ_CONTACTS permission:\n"
-                    "   adb shell pm grant <app> android.permission.READ_CONTACTS\n"
-                    "2. Use Contacts app Export to VCF\n"
-                    "3. Root access needed for full contacts\n"
-                    "4. Use SMS Backup Pro tab for contact export"
+                    "⚠ Contacts empty or permission denied.\n\n"
+                    "Press '🔑 Grant READ_CONTACTS' button above, wait 2 sec, then retry.\n\n"
+                    "If still empty:\n"
+                    "  • Android 10+ restricts contact access via ADB\n"
+                    "  • Try: Contacts app → Menu → Export to VCF → share via ADB Files tab\n"
+                    "  • Root access gives full access"
                 )
             self.root.after(0, lambda: self._set_text(self.sms_text, result))
         threading.Thread(target=_do, daemon=True).start()
 
     def _show_call_log(self):
-        out,_,_ = self._shell("content query --uri content://call_log/calls --projection number:duration:type:date 2>/dev/null | head -50")
-        self._set_text(self.sms_text, out or "No access to call log")
+        def _do():
+            self._sc_auto_grant_perms()
+            out,_,_ = self._shell("content query --uri content://call_log/calls --projection number:duration:type:date 2>/dev/null | head -50")
+            if out and "Row:" in out:
+                result = self._sc_format_rows(out, date_field="date")
+            else:
+                result = "⚠ Call log empty or permission denied.\nPress '🔑 Grant READ_CALL_LOG' above then retry."
+            self.root.after(0, lambda: self._set_text(self.sms_text, result))
+        threading.Thread(target=_do, daemon=True).start()
 
     def _list_phone_numbers(self):
-        out,_,_ = self._shell("content query --uri content://contacts/phones/ --projection display_name:number 2>/dev/null")
-        self._set_text(self.sms_text, out or "No contacts access — press '🔑 Grant READ_CONTACTS' button above")
+        def _do():
+            self._sc_auto_grant_perms()
+            out,_,_ = self._shell("content query --uri content://contacts/phones/ --projection display_name:number 2>/dev/null")
+            if out and "Row:" in out:
+                result = self._sc_format_rows(out)
+            else:
+                result = "⚠ No contacts — press '🔑 Grant READ_CONTACTS' above then retry."
+            self.root.after(0, lambda: self._set_text(self.sms_text, result))
+        threading.Thread(target=_do, daemon=True).start()
+
+    # ── Shared helpers ────────────────────────────────────────────────────────
+
+    def _sc_auto_grant_perms(self):
+        """Silently try to grant common permissions before content queries."""
+        for p in ["android.permission.READ_CONTACTS", "android.permission.READ_SMS",
+                  "android.permission.READ_CALL_LOG", "android.permission.WRITE_CONTACTS"]:
+            self._shell(f"pm grant com.android.shell {p} 2>/dev/null")
+
+    def _sc_format_rows(self, raw, date_field="date"):
+        """Convert ADB content query output to readable format with proper dates."""
+        import re
+        lines = []
+        for line in raw.splitlines():
+            # Convert epoch ms timestamps to human-readable
+            def _fix_date(m):
+                val = m.group(1)
+                try:
+                    ts = int(val)
+                    if ts > 1_000_000_000_000:  # milliseconds
+                        ts //= 1000
+                    return "date=" + time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(ts))
+                except (ValueError, OSError):
+                    return m.group(0)
+            line = re.sub(r'\bdate=(\d{10,13})\b', _fix_date, line)
+            # Make type field readable for call log
+            line = re.sub(r'\btype=1\b', 'type=INCOMING', line)
+            line = re.sub(r'\btype=2\b', 'type=OUTGOING', line)
+            line = re.sub(r'\btype=3\b', 'type=MISSED', line)
+            line = re.sub(r'\btype=4\b', 'type=VOICEMAIL', line)
+            lines.append(line)
+        return "\n".join(lines)
 
     def _sc_grant_perm(self, perm):
         def _do():

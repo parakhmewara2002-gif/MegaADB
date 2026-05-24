@@ -11,6 +11,9 @@ import tkinter as tk
 from tkinter import ttk, messagebox, simpledialog, filedialog
 from typing import TYPE_CHECKING
 
+import re
+import time as _time
+
 from megaadb.config import (
     BG, BG3, BLUE, GREEN, ORANGE, RED, SUBTEXT, YELLOW,
     FONT_B, FONT_BIG,
@@ -89,6 +92,32 @@ class ForensicsTabMixin(TabMixinBase):
         lf, self.fx_log = self._log_widget(frame)
         lf.pack(fill="both", expand=True, padx=10, pady=(4,8))
 
+    def _fx_grant_perms(self):
+        """Silently grant common permissions needed for forensic queries."""
+        for p in [
+            "android.permission.READ_CONTACTS", "android.permission.READ_SMS",
+            "android.permission.READ_CALL_LOG", "android.permission.READ_LOGS",
+            "android.permission.DUMP",
+        ]:
+            self._shell(f"pm grant com.android.shell {p} 2>/dev/null")
+
+    def _fx_format_dates(self, raw):
+        """Convert epoch ms timestamps in content query output to readable dates."""
+        def _fix(m):
+            try:
+                ts = int(m.group(1))
+                if ts > 1_000_000_000_000:
+                    ts //= 1000
+                return "date=" + _time.strftime("%Y-%m-%d %H:%M:%S", _time.localtime(ts))
+            except (ValueError, OSError):
+                return m.group(0)
+        out = re.sub(r'\bdate=(\d{10,13})\b', _fix, raw)
+        out = re.sub(r'\btype=1\b', 'type=INCOMING', out)
+        out = re.sub(r'\btype=2\b', 'type=OUTGOING', out)
+        out = re.sub(r'\btype=3\b', 'type=MISSED',   out)
+        out = re.sub(r'\btype=4\b', 'type=VOICEMAIL', out)
+        return out
+
     def _fx_query(self, uri, projection=""):
         args = ["shell","content","query","--uri",uri]
         if projection:
@@ -99,26 +128,40 @@ class ForensicsTabMixin(TabMixinBase):
     def _fx_call_log(self):
         def _do():
             self._start_prog()
+            self._fx_grant_perms()
             self._log(self.fx_log, "📞 Reading call log...\n", BLUE)
             out = self._fx_query("content://call_log/calls", "number:date:duration:type:name")
-            self._log(self.fx_log, (out or "(empty / no permission)") + "\n")
-            if out:
-                dest = filedialog.asksaveasfilename(defaultextension=".txt",
-                                                     initialfile="call_log.txt")
+            if out and "Row:" in out:
+                out = self._fx_format_dates(out)
+                self._log(self.fx_log, out + "\n")
+                dest = filedialog.asksaveasfilename(defaultextension=".txt", initialfile="call_log.txt")
                 if dest:
                     with open(dest,"w",encoding="utf-8") as f: f.write(out)
                     self._log(self.fx_log, f"💾 Saved: {dest}\n", GREEN)
+            else:
+                self._log(self.fx_log,
+                    "⚠ Call log empty or permission denied.\n"
+                    "Tried granting READ_CALL_LOG — if still empty, Android 10+ requires\n"
+                    "the app to be set as default dialer or have root access.\n", YELLOW)
             self._stop_prog()
         threading.Thread(target=_do, daemon=True).start()
 
     def _fx_sms(self):
         def _do():
             self._start_prog()
+            self._fx_grant_perms()
             self._log(self.fx_log, "💬 Reading SMS inbox + sent...\n", BLUE)
             inbox = self._fx_query("content://sms/inbox", "address:date:body")
             sent  = self._fx_query("content://sms/sent",  "address:date:body")
-            combined = "━━━ INBOX ━━━\n" + (inbox or "(empty)") + \
-                       "\n━━━ SENT ━━━\n" + (sent or "(empty)")
+            if inbox and "Row:" in inbox:
+                inbox = self._fx_format_dates(inbox)
+            else:
+                inbox = "⚠ SMS inbox empty/restricted (Android 9+ needs default SMS app)"
+            if sent and "Row:" in sent:
+                sent = self._fx_format_dates(sent)
+            else:
+                sent = "⚠ SMS sent empty/restricted"
+            combined = "━━━ INBOX ━━━\n" + inbox + "\n━━━ SENT ━━━\n" + sent
             self._log(self.fx_log, combined[:5000] + ("\n[truncated]\n" if len(combined)>5000 else "\n"))
             dest = filedialog.asksaveasfilename(defaultextension=".txt", initialfile="sms_dump.txt")
             if dest:
@@ -130,14 +173,23 @@ class ForensicsTabMixin(TabMixinBase):
     def _fx_contacts(self):
         def _do():
             self._start_prog()
+            self._fx_grant_perms()
             self._log(self.fx_log, "👥 Reading contacts...\n", BLUE)
-            out = self._fx_query("content://contacts/phones",
-                                  "display_name:number")
-            self._log(self.fx_log, (out or "(empty / no permission)") + "\n")
-            dest = filedialog.asksaveasfilename(defaultextension=".txt", initialfile="contacts.txt")
-            if dest and out:
-                with open(dest,"w",encoding="utf-8") as f: f.write(out)
-                self._log(self.fx_log, f"💾 Saved: {dest}\n", GREEN)
+            out = self._fx_query("content://contacts/phones", "display_name:number")
+            if not out or "Row:" not in out:
+                # fallback URI
+                out = self._fx_query("content://com.android.contacts/raw_contacts", "display_name")
+            if out and "Row:" in out:
+                self._log(self.fx_log, out + "\n")
+                dest = filedialog.asksaveasfilename(defaultextension=".txt", initialfile="contacts.txt")
+                if dest:
+                    with open(dest,"w",encoding="utf-8") as f: f.write(out)
+                    self._log(self.fx_log, f"💾 Saved: {dest}\n", GREEN)
+            else:
+                self._log(self.fx_log,
+                    "⚠ Contacts empty or permission denied.\n"
+                    "Android 10+ restricts contact access.\n"
+                    "Try: Contacts app → Export VCF → pull via Files tab.\n", YELLOW)
             self._stop_prog()
         threading.Thread(target=_do, daemon=True).start()
 
@@ -180,8 +232,16 @@ class ForensicsTabMixin(TabMixinBase):
     def _fx_notifications(self):
         def _do():
             self._start_prog()
+            self._fx_grant_perms()
             out, _, _ = self._adb(["shell","dumpsys","notification","--noredact"], timeout=20)
-            self._log(self.fx_log, "🔔 Notifications (recent):\n" + (out[:6000] if out else "(empty)") + "\n", BLUE)
+            if not out or len(out.strip()) < 20:
+                self._log(self.fx_log,
+                    "⚠ Notification log empty or restricted.\n"
+                    "Tried granting DUMP+READ_LOGS — if still empty,\n"
+                    "Android 10+ restricts this without system/root.\n", YELLOW)
+                self._stop_prog()
+                return
+            self._log(self.fx_log, "🔔 Notifications (recent):\n" + out[:6000] + "\n", BLUE)
             dest = filedialog.asksaveasfilename(defaultextension=".txt",
                                                  initialfile="notifications.txt")
             if dest and out:
