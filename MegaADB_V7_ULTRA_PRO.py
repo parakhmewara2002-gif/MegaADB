@@ -6,9 +6,28 @@ import logging.handlers
 from pathlib import Path
 from datetime import datetime
 
+# ─────────────────────────────────────────
+#  PHASE 2A REFACTOR — import from megaadb package
+# ─────────────────────────────────────────
+# Foundation modules now live in src/megaadb/. Add to sys.path so this
+# legacy entry-point script can find them when run as a plain .py file.
+_PKG_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "src")
+if os.path.isdir(_PKG_PATH) and _PKG_PATH not in sys.path:
+    sys.path.insert(0, _PKG_PATH)
+
+try:
+    from megaadb.logging_setup import setup_logging, get_log_dir, log
+    from megaadb.deps import auto_install_deps as _auto_install_deps
+except ImportError:
+    # Fallback: package not installed — use inline definitions below
+    setup_logging = None  # type: ignore
+    get_log_dir = None    # type: ignore
+    log = logging.getLogger("megaadb")  # type: ignore
+    _auto_install_deps = None  # type: ignore
+
 
 # ─────────────────────────────────────────
-#  CENTRALIZED LOGGING (Phase 1.6)
+#  FALLBACK LOGGING (used if megaadb package unavailable)
 # ─────────────────────────────────────────
 def _get_log_dir():
     """Cross-platform log directory."""
@@ -21,63 +40,45 @@ def _get_log_dir():
         return os.path.expanduser("~/.megaadb/logs")
 
 
-def setup_logging(level=logging.INFO):
-    """Initialize root logger with rotating file + console handlers.
-    Logs go to:
-      Windows: %LOCALAPPDATA%\\MegaADB\\logs\\megaadb.log
-      macOS:   ~/Library/Logs/MegaADB/megaadb.log
-      Linux:   ~/.megaadb/logs/megaadb.log
-    Rotation: 5 MB per file, 5 backups (megaadb.log.1 ... .5)
-    """
-    log_dir = _get_log_dir()
-    try:
-        os.makedirs(log_dir, exist_ok=True)
-    except Exception:
-        log_dir = None
-
-    root = logging.getLogger()
-    # Avoid duplicate handlers if re-invoked
-    if getattr(root, "_megaadb_configured", False):
-        return logging.getLogger("megaadb")
-    root.setLevel(level)
-    fmt = logging.Formatter(
-        "%(asctime)s [%(levelname).1s] %(name)s:%(lineno)d  %(message)s",
-        datefmt="%Y-%m-%d %H:%M:%S")
-
-    # File handler with rotation (best effort)
-    if log_dir:
+if setup_logging is None:
+    def setup_logging(level=logging.INFO):
+        """Fallback logging setup if megaadb package not available."""
+        log_dir = _get_log_dir()
         try:
-            fh = logging.handlers.RotatingFileHandler(
-                os.path.join(log_dir, "megaadb.log"),
-                maxBytes=5 * 1024 * 1024, backupCount=5, encoding="utf-8")
-            fh.setFormatter(fmt)
-            fh.setLevel(logging.DEBUG)
-            root.addHandler(fh)
+            os.makedirs(log_dir, exist_ok=True)
         except Exception:
-            pass
-
-    # Console handler (only when run from terminal, not frozen .exe)
-    if not getattr(sys, "frozen", False) and sys.stdout and sys.stdout.isatty():
-        ch = logging.StreamHandler()
-        ch.setFormatter(fmt)
-        ch.setLevel(level)
-        root.addHandler(ch)
-
-    root._megaadb_configured = True
+            log_dir = None
+        root = logging.getLogger()
+        if getattr(root, "_megaadb_configured", False):
+            return logging.getLogger("megaadb")
+        root.setLevel(level)
+        fmt = logging.Formatter(
+            "%(asctime)s [%(levelname).1s] %(name)s:%(lineno)d  %(message)s",
+            datefmt="%Y-%m-%d %H:%M:%S")
+        if log_dir:
+            try:
+                fh = logging.handlers.RotatingFileHandler(
+                    os.path.join(log_dir, "megaadb.log"),
+                    maxBytes=5 * 1024 * 1024, backupCount=5, encoding="utf-8")
+                fh.setFormatter(fmt); fh.setLevel(logging.DEBUG)
+                root.addHandler(fh)
+            except Exception:
+                pass
+        if not getattr(sys, "frozen", False) and sys.stdout and sys.stdout.isatty():
+            ch = logging.StreamHandler()
+            ch.setFormatter(fmt); ch.setLevel(level)
+            root.addHandler(ch)
+        root._megaadb_configured = True
+        _log = logging.getLogger("megaadb")
+        _log.info("════════ MegaADB starting (fallback logging) ════════")
+        return _log
     log = logging.getLogger("megaadb")
-    log.info("════════ MegaADB starting ════════ pid=%d  platform=%s",
-             os.getpid(), sys.platform)
-    return log
-
-
-# Module-level logger (will be configured by setup_logging() on startup)
-log = logging.getLogger("megaadb")
 
 # ─────────────────────────────────────────
 #  AUTO DEPENDENCY INSTALLER
 # ─────────────────────────────────────────
-def _auto_install_deps():
-    """Auto-install any missing optional dependencies on startup."""
+def _auto_install_deps_fallback():
+    """Fallback dep installer — used only if megaadb.deps not importable."""
     OPTIONAL_DEPS = {
         # Core
         "requests":      "requests",
@@ -135,6 +136,11 @@ def _auto_install_deps():
                     capture_output=True, timeout=60)
     except Exception:
         pass
+
+
+# Wire fallback into _auto_install_deps if the package import failed
+if _auto_install_deps is None:
+    _auto_install_deps = _auto_install_deps_fallback
 
 # NOTE: _auto_install_deps() is called inside if __name__ == "__main__"
 # DO NOT call it here at module level — PyInstaller --onefile re-invokes

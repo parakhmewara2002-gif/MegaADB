@@ -65,9 +65,15 @@ Documentation = "https://github.com/uggamer/megaadb/wiki"
 Changelog = "https://github.com/uggamer/megaadb/blob/main/CHANGELOG.md"
 
 [tool.setuptools]
-# Currently a single-file app. Phase 2 refactor will switch to:
-# packages = ["megaadb"]
+# Phase 2A: extracted foundation modules into src/megaadb/.
+# Legacy single-file MegaADB_V7_ULTRA_PRO.py still hosts the MegaADB class
+# until Phase 2B mixin extraction is complete.
+package-dir = {"" = "src"}
 py-modules = ["MegaADB_V7_ULTRA_PRO"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["megaadb*"]
 
 [tool.ruff]
 line-length = 120
