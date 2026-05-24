@@ -18,7 +18,10 @@ if os.path.isdir(_PKG_PATH) and _PKG_PATH not in sys.path:
 try:
     from megaadb.logging_setup import setup_logging, get_log_dir, log
     from megaadb.deps import auto_install_deps as _auto_install_deps
-    # Phase 2B: tab mixins (18 extracted so far)
+    # Phase 2C: shared UI widgets + ADB core mixins
+    from megaadb.ui.widgets import UiWidgetsMixin
+    from megaadb.ui.adb_core import AdbCoreMixin
+    # Phase 2B: tab mixins (91 extracted)
     from megaadb.tabs.tutorial import TutorialTabMixin
     from megaadb.tabs.display_lab import DisplayLabTabMixin
     from megaadb.tabs.phone_servers import PhoneServersTabMixin
@@ -118,6 +121,10 @@ except ImportError:
     log = logging.getLogger("megaadb")  # type: ignore
     _auto_install_deps = None  # type: ignore
     # Empty stubs so class definition still works
+    class UiWidgetsMixin:          # type: ignore
+        pass
+    class AdbCoreMixin:            # type: ignore
+        pass
     class TutorialTabMixin:        # type: ignore
         pass
     class DisplayLabTabMixin:      # type: ignore
@@ -466,7 +473,10 @@ FONT_XL  = ("Consolas", 16, "bold")
 FONT_SM  = ("Consolas", 8)
 
 class MegaADB(
-    # Phase 2B tab mixins (18 extracted)
+    # Phase 2C shared helpers
+    UiWidgetsMixin,
+    AdbCoreMixin,
+    # Phase 2B tab mixins (91 extracted)
     TutorialTabMixin,
     DisplayLabTabMixin,
     PhoneServersTabMixin,
@@ -1144,306 +1154,11 @@ class MegaADB(
         lang = getattr(self, "language", "en")
         return self._I18N.get(lang, self._I18N["en"]).get(key, default or key)
 
-    # ─────────────────────────────────────────
-    #  SHELL PATH HELPER
-    # ─────────────────────────────────────────
-    @staticmethod
-    def _sq(path):
-        """Escape a path for use inside single-quoted shell strings."""
-        return path.replace("'", "'\\''")
-
-    # ─────────────────────────────────────────
-    #  HELPER WIDGETS
-    # ─────────────────────────────────────────
-    def _btn(self, parent, text, cmd, style="TButton", **kw):
-        b = ttk.Button(parent, text=text, command=cmd, style=style, **kw)
-        # Hover glow effect via cursor
-        b.configure(cursor="hand2")
-        return b
-
-    def _tick_clock(self):
-        """Live clock in header."""
-        try:
-            self._time_var.set(time.strftime("%H:%M:%S  %d/%m/%Y"))
-            self.root.after(1000, self._tick_clock)
-        except Exception:
-            pass
-
-    def _draw_tab_indicator(self):
-        """Draw a glowing underline under the active notebook tab."""
-        try:
-            c = self._tab_indicator
-            c.delete("all")
-            idx = self.nb.index("current")
-            tab_id = self.nb.tabs()[idx]
-            # Get tab bbox
-            x1, y1, x2, y2 = self.nb.bbox(tab_id)
-            w = c.winfo_width() or 1280
-            mid = (x1 + x2) // 2
-            half = (x2 - x1) // 2
-
-            # Soft glow — 3 overlapping lines fading out
-            GLOW_COLORS = [("#001428", w), (BLUE, half*2), (TEAL, half)]
-            for col, span in GLOW_COLORS:
-                c.create_line(mid - span//2, 1, mid + span//2, 1,
-                              fill=col, width=3)
-            # Bright core
-            c.create_line(x1+4, 1, x2-4, 1, fill=TEAL, width=2)
-        except Exception:
-            pass
-        self.root.after(300, self._draw_tab_indicator)
-
-    def _section(self, parent, title):
-        f = tk.Frame(parent, bg=BG)
-        hdr = tk.Frame(f, bg=BG)
-        hdr.pack(fill="x", padx=4, pady=(6,1))
-        tk.Label(hdr, text="▌", bg=BG, fg=BLUE,
-                 font=("Consolas", 10, "bold")).pack(side="left")
-        tk.Label(hdr, text=title, bg=BG, fg=TEXT,
-                 font=FONT_B).pack(side="left", padx=4)
-        tk.Frame(f, bg="#1a1a35", height=1).pack(fill="x", padx=4)
-        return f
-
-    def _log_widget(self, parent):
-        f = tk.Frame(parent, bg="#020208",
-                     highlightbackground="#1e2050",
-                     highlightthickness=1)
-        t = tk.Text(f, bg="#020208", fg="#a0f0c0",
-                    font=("Consolas", 8), relief="flat",
-                    state="disabled", wrap="word",
-                    insertbackground=BLUE,
-                    selectbackground="#001535",
-                    selectforeground=TEAL,
-                    padx=8, pady=6, spacing1=1, spacing3=1)
-        sc = ttk.Scrollbar(f, command=t.yview)
-        t.configure(yscrollcommand=sc.set)
-        # Zebra row tags
-        t.tag_configure("zebra_a", background="#020208")
-        t.tag_configure("zebra_b", background="#05050f")
-        t.pack(side="left", fill="both", expand=True)
-        sc.pack(side="right", fill="y")
-        # Track line count for zebra
-        t._zebra_count = 0
-        return f, t
-
-    def _log(self, widget, msg, color=None):
-        def _do():
-            widget.configure(state="normal")
-            # Zebra striping per line
-            for line in msg.split("\n"):
-                if not line and msg.endswith("\n") and line == msg.split("\n")[-1]:
-                    widget.insert("end", "\n")
-                    continue
-                widget._zebra_count = getattr(widget, "_zebra_count", 0) + 1
-                zebra = "zebra_a" if widget._zebra_count % 2 == 0 else "zebra_b"
-                tags = [zebra]
-                if color:
-                    ctag = f"color_{color.replace('#','')}"
-                    widget.tag_configure(ctag, foreground=color)
-                    tags.append(ctag)
-                widget.insert("end", line + ("\n" if line != msg.split("\n")[-1] else ""), tuple(tags))
-            widget.see("end")
-            widget.configure(state="disabled")
-        self.root.after(0, _do)
-
-    def _make_tree(self, parent, cols, widths=None, height=None):
-        f = tk.Frame(parent, bg=BG)
-        kw = {}
-        if height:
-            kw["height"] = height
-        t = ttk.Treeview(f, columns=cols, show="headings", selectmode="extended", **kw)
-        for i, col in enumerate(cols):
-            w = widths[i] if widths else 150
-            t.heading(col, text=col)
-            t.column(col, width=w)
-        sy = ttk.Scrollbar(f, orient="vertical", command=t.yview)
-        sx = ttk.Scrollbar(f, orient="horizontal", command=t.xview)
-        t.configure(yscrollcommand=sy.set, xscrollcommand=sx.set)
-        t.pack(side="left", fill="both", expand=True)
-        sy.pack(side="right", fill="y")
-        return f, t
-
-    def _entry(self, parent, var=None, width=20, **kw):
-        v = var or tk.StringVar()
-        e = tk.Entry(parent, textvariable=v, bg=PANEL, fg=TEXT, font=FONT,
-                    insertbackground=GREEN, relief="flat", width=width, **kw)
-        return e, v
-
-    # ─────────────────────────────────────────
-    #  ADB CORE
-    # ─────────────────────────────────────────
-    def _adb(self, args, timeout=60, device=None):
-        dev = device or self._dev()
-        cmd = [ADB_PATH]
-        if dev:
-            cmd += ["-s", dev]
-        cmd += args
-        try:
-            r = subprocess.run(cmd, capture_output=True, text=True, timeout=timeout,
-                             creationflags=subprocess.CREATE_NO_WINDOW if sys.platform=="win32" else 0)
-            return r.stdout.strip(), r.stderr.strip(), r.returncode
-        except subprocess.TimeoutExpired:
-            return "", "Timeout", 1
-        except Exception as e:
-            return "", str(e), 1
-
-    def _shell(self, cmd, timeout=30):
-        return self._adb(["shell", cmd], timeout=timeout)
-
-    def _dev(self):
-        if not self.devices: return None
-        idx = self.dev_combo.current()
-        if 0 <= idx < len(self.devices):
-            return self.devices[idx][0]
-        return None
-
-    def _require_device(self):
-        """Show warning and return False if no device connected."""
-        if not self._dev():
-            messagebox.showwarning("📱 No Device",
-                "No device connected!\n\n"
-                "1. Connect phone via USB\n"
-                "2. Enable USB Debugging\n"
-                "3. Click 🔄 Scan\n"
-                "4. Accept RSA fingerprint on phone")
-            return False
-        return True
-
-    def _check_adb_async(self):
-        threading.Thread(target=self._check_adb_thread, daemon=True).start()
-
-    def _check_adb_thread(self):
-        if not os.path.exists(ADB_PATH):
-            self._setstatus("⬇ Downloading ADB…")
-            self._start_prog()
-            try:
-                os.makedirs(ADB_DIR, exist_ok=True)
-                zp = os.path.join(ADB_DIR, "pt.zip")
-                urllib.request.urlretrieve(ADB_URL, zp)
-                with zipfile.ZipFile(zp, 'r') as z:
-                    z.extractall(ADB_DIR)
-                pt = os.path.join(ADB_DIR, "platform-tools")
-                for f in ["adb.exe","AdbWinApi.dll","AdbWinUsbApi.dll"]:
-                    s = os.path.join(pt, f)
-                    if os.path.exists(s):
-                        shutil.copy2(s, os.path.join(ADB_DIR, f))
-                self._setstatus("✅ ADB ready!")
-            except Exception as e:
-                # Feature 7: Offline ADB fallback with helpful message
-                msg = (
-                    f"❌ ADB download failed — No internet connection.\n\n"
-                    f"Manual fix:\n"
-                    f"1. Download platform-tools from developer.android.com\n"
-                    f"2. Extract adb to: {ADB_DIR}\n"
-                    f"3. Click Scan\n\n"
-                    f"Or use '📂 Browse ADB' button in Drivers tab."
-                )
-                self._setstatus(f"❌ ADB download failed — No internet")
-                self.root.after(0, lambda m=msg: messagebox.showerror("ADB Download Failed", m))
-            self._stop_prog()
-        else:
-            self._setstatus("✅ ADB found!")
-        self._refresh_devices()
-
-    def _refresh_devices(self):
-        threading.Thread(target=self._refresh_dev_thread, daemon=True).start()
-
-    def _refresh_dev_thread(self):
-        self._adb(["start-server"], device="")
-        out, _, _ = self._adb(["devices"], device="")
-        lines = [l for l in out.split('\n') if '\t' in l and 'device' in l]
-        self.devices = []
-        for line in lines:
-            parts = line.strip().split('\t')
-            if len(parts)==2 and parts[1]=="device":
-                serial = parts[0]
-                model, _, _ = self._adb(["shell","getprop ro.product.model"], device=serial)
-                self.devices.append((serial, model.strip() or serial))
-                # Feature 5: get SDK level
-                sdk_out, _, _ = self._adb(["shell", "getprop ro.build.version.sdk"], device=serial)
-                self.device_sdk = int(sdk_out.strip()) if sdk_out.strip().isdigit() else 0
-        self.root.after(0, self._update_dev_combo)
-
-    def _update_dev_combo(self):
-        if self.devices:
-            # Feature 3: show nickname if set
-            combo_labels = []
-            for s, m in self.devices:
-                nick = self.device_nicknames.get(s, "")
-                if nick:
-                    combo_labels.append(f"{nick} ({m}) [{s}]")
-                else:
-                    combo_labels.append(f"{m} ({s})")
-            self.dev_combo["values"] = combo_labels
-            self.dev_combo.current(0)
-            # Feature 5: show Android version + SDK in status
-            if self.device_sdk > 0:
-                # Rough Android version from SDK
-                android_ver = {23:"6", 24:"7", 25:"7.1", 26:"8", 27:"8.1",
-                               28:"9", 29:"10", 30:"11", 31:"12", 32:"12L",
-                               33:"13", 34:"14", 35:"15"}.get(self.device_sdk, str(self.device_sdk))
-                first_model = self.devices[0][1]
-                self._setstatus(f"✅ {first_model} — Android {android_ver} (SDK {self.device_sdk})")
-            else:
-                self._setstatus(f"✅ {len(self.devices)} device(s) connected")
-            self._refresh_files()
-            self.root.after(500, self._load_device_info)
-            # Phase 5: log device connection
-            for s, m in self.devices:
-                self._log_session("Device Connected", f"{m} [{s}]")
-            # Update Root Tools compat banner when device connects
-            if hasattr(self, "root_compat_var"):
-                sdk = getattr(self, "device_sdk", 0)
-                if sdk > 0:
-                    android_ver = {21:"5",22:"5.1",23:"6",24:"7",25:"7.1",26:"8",27:"8.1",
-                                   28:"9",29:"10",30:"11",31:"12",32:"12L",33:"13",34:"14",
-                                   35:"15"}.get(sdk, f"SDK{sdk}")
-                    color_hint = "🟢" if sdk < 30 else ("🟡" if sdk < 33 else "🔴")
-                    self.root_compat_var.set(f"{color_hint} Android {android_ver} (SDK {sdk}) — {'Low risk' if sdk < 30 else 'Medium risk' if sdk < 33 else 'High risk — many restrictions'}")
-                else:
-                    self.root_compat_var.set("⏳ Checking device compatibility...")
-        else:
-            self.dev_combo["values"] = ["No device — enable USB Debugging"]
-            self.dev_combo.current(0)
-            self._setstatus("❌ No device found")
-            if hasattr(self, "root_compat_var"):
-                self.root_compat_var.set("❌ No device connected")
 
 
 
 
 
-    # ─────────────────────────────────────────
-    #  UTILITY HELPERS
-    # ─────────────────────────────────────────
-    def _setstatus(self, msg):
-        def _do():
-            self.status_var.set(msg)
-            self.bot_var.set(msg)
-        self.root.after(0, _do)
-
-    def _start_prog(self):
-        self.root.after(0, self.progress.start)
-
-    def _stop_prog(self):
-        self.root.after(0, self.progress.stop)
-
-    def _set_text(self, widget, content):
-        widget.configure(state="normal")
-        widget.delete("1.0","end")
-        widget.insert("1.0", content)
-        widget.configure(state="disabled")
-
-    def _show_popup(self, title, content):
-        d = tk.Toplevel(self.root)
-        d.title(title)
-        d.geometry("700x500")
-        d.configure(bg=BG)
-        t = scrolledtext.ScrolledText(d, bg="#07070f", fg=TEXT, font=("Consolas",9), relief="flat")
-        t.pack(fill="both", expand=True, padx=8, pady=8)
-        t.insert("1.0", content)
-        t.configure(state="disabled")
-        ttk.Button(d, text="📋 Copy", command=lambda: (self.root.clipboard_clear(), self.root.clipboard_append(content))).pack(pady=5)
 
 
     # ═══════════════════════════════════════════════════════
@@ -2516,31 +2231,6 @@ class MegaADB(
             return True
         return self.device_sdk >= min_sdk
 
-    # ─────────────────────────────────────────
-    #  FEATURE 7: ADB Manual Browse
-    # ─────────────────────────────────────────
-    def _adb_manual_browse(self):
-        """Let user pick existing platform-tools folder and copy adb to ADB_DIR."""
-        folder = filedialog.askdirectory(
-            title="Select platform-tools folder containing adb",
-            parent=self.root
-        )
-        if not folder:
-            return
-        adb_name = "adb.exe" if sys.platform == "win32" else "adb"
-        src = os.path.join(folder, adb_name)
-        if not os.path.exists(src):
-            messagebox.showerror("Not Found", f"Could not find {adb_name} in:\n{folder}")
-            return
-        try:
-            os.makedirs(ADB_DIR, exist_ok=True)
-            shutil.copy2(src, ADB_PATH)
-            if sys.platform != "win32":
-                os.chmod(ADB_PATH, 0o755)
-            messagebox.showinfo("✅ ADB Copied", f"ADB copied from:\n{src}\nTo:\n{ADB_PATH}")
-            self._refresh_devices()
-        except Exception as e:
-            messagebox.showerror("Error", f"Failed to copy ADB:\n{e}")
 
     # ─────────────────────────────────────────
     #  FEATURE 8: AI Connectivity Check
@@ -3867,127 +3557,6 @@ class MegaADB(
         self.root.after(300, self.root.destroy)  # small delay for threads to stop
 
     # ═══════════════════════════════════════════════════════════════════════
-    #  FLASH/DOWNLOAD MODE SUPPORT — v7.1 ADDITION
-    #  USB Mode Detector + Samsung Download + Qualcomm EDL + MTK BROM
-    # ═══════════════════════════════════════════════════════════════════════
-
-    # USB Vendor:Product ID database for special device modes
-    USB_MODE_IDS = {
-        # Samsung
-        "04e8:685d": ("samsung_download", "Samsung Download Mode (Odin)"),
-        "04e8:6860": ("samsung_download", "Samsung Download Mode (legacy)"),
-        # Qualcomm EDL (9008)
-        "05c6:9008": ("qualcomm_edl",     "Qualcomm HS-USB QDLoader 9008 (EDL)"),
-        "05c6:9006": ("qualcomm_diag",    "Qualcomm Diagnostic Port"),
-        "05c6:900e": ("qualcomm_diag",    "Qualcomm Diag (alt)"),
-        # MediaTek BROM / Preloader
-        "0e8d:0003": ("mtk_preloader",    "MediaTek Preloader (DA mode)"),
-        "0e8d:2000": ("mtk_brom",         "MediaTek BROM (bootrom)"),
-        "0e8d:2001": ("mtk_brom",         "MediaTek BROM (alt)"),
-        # Spreadtrum / Unisoc
-        "1782:4d00": ("spd_bootrom",      "Spreadtrum (SPD) Bootrom"),
-        # LG
-        "1004:633e": ("lg_download",      "LG Download Mode"),
-        # Huawei
-        "12d1:107e": ("huawei_dload",     "Huawei DLOAD (Updater)"),
-        "12d1:d00d": ("huawei_dload",     "Huawei DLOAD (alt)"),
-        # Sony
-        "0fce:adde": ("sony_flash",       "Sony Flash Mode"),
-        "0fce:b00b": ("sony_flash",       "Sony Flash Mode (alt)"),
-    }
-
-    def _usb_list_raw(self):
-        """Return list of (vid:pid, description) tuples for ALL connected USB devices.
-        Cross-platform: lsusb on Linux/macOS, PowerShell on Windows."""
-        results = []
-        try:
-            if sys.platform == "win32":
-                # PowerShell: list USB devices with VID/PID
-                ps = (
-                    "Get-PnpDevice -PresentOnly -Class USB,Ports,Modem,WPD,AndroidUsbDeviceClass "
-                    "-ErrorAction SilentlyContinue | "
-                    "ForEach-Object { $_.InstanceId + '||' + $_.FriendlyName }"
-                )
-                r = subprocess.run(["powershell", "-NoProfile", "-Command", ps],
-                                   capture_output=True, text=True, timeout=10,
-                                   creationflags=_NO_WINDOW)
-                import re as _re
-                for line in (r.stdout or "").splitlines():
-                    m = _re.search(r"VID_([0-9A-Fa-f]{4})&PID_([0-9A-Fa-f]{4})", line)
-                    if m:
-                        vid, pid = m.group(1).lower(), m.group(2).lower()
-                        desc = line.split("||", 1)[1] if "||" in line else ""
-                        results.append((f"{vid}:{pid}", desc.strip()))
-            else:
-                # Linux/macOS: lsusb
-                r = subprocess.run(["lsusb"], capture_output=True, text=True, timeout=5)
-                import re as _re
-                for line in (r.stdout or "").splitlines():
-                    # "Bus 003 Device 015: ID 04e8:685d Samsung Electronics Co., Ltd"
-                    m = _re.search(r"ID\s+([0-9a-f]{4}):([0-9a-f]{4})\s*(.*)$", line)
-                    if m:
-                        results.append((f"{m.group(1)}:{m.group(2)}", m.group(3).strip()))
-        except Exception:
-            pass
-        return results
-
-    def _usb_detect_special_modes(self):
-        """Scan USB and return list of (mode_key, vid:pid, description, friendly_name)
-        for any device matching a known special-mode USB ID."""
-        found = []
-        for vidpid, desc in self._usb_list_raw():
-            if vidpid in self.USB_MODE_IDS:
-                mode_key, friendly = self.USB_MODE_IDS[vidpid]
-                found.append((mode_key, vidpid, desc, friendly))
-        return found
-
-    def _detect_adb_devices(self):
-        """Return list of (serial, state) from adb devices. State = device/recovery/sideload/unauthorized/offline."""
-        out = []
-        try:
-            r = subprocess.run([ADB_PATH, "devices"], capture_output=True,
-                               text=True, timeout=10, creationflags=_NO_WINDOW)
-            for line in (r.stdout or "").splitlines()[1:]:
-                line = line.strip()
-                if not line or line.startswith("*"):
-                    continue
-                parts = line.split()
-                if len(parts) >= 2:
-                    out.append((parts[0], parts[1]))
-        except Exception:
-            pass
-        return out
-
-    def _detect_fastboot_devices(self):
-        """Return list of (serial, mode) where mode is 'fastboot' or 'fastbootd'."""
-        out = []
-        try:
-            r = subprocess.run([FASTBOOT_PATH, "devices"], capture_output=True,
-                               text=True, timeout=10, creationflags=_NO_WINDOW)
-            for line in (r.stdout or "").splitlines():
-                line = line.strip()
-                if not line:
-                    continue
-                parts = line.split()
-                if len(parts) >= 2:
-                    out.append((parts[0], parts[1]))
-        except Exception:
-            pass
-        return out
-
-    def _detect_recovery_sideload(self):
-        """Detect if any adb device is currently in recovery or sideload mode."""
-        modes = []
-        for serial, state in self._detect_adb_devices():
-            if state == "recovery":
-                modes.append((serial, "recovery", "Android Recovery"))
-            elif state == "sideload":
-                modes.append((serial, "sideload", "ADB Sideload"))
-        return modes
-
-
-
-    # ═══════════════════════════════════════════════════════════════════════
     #  v7.3 — DEV TOOLS / MODS / NETWORK / AI PRO
     # ═══════════════════════════════════════════════════════════════════════
 
@@ -4001,11 +3570,6 @@ class MegaADB(
 
 
 
-    def _fmt_bytes(self, n):
-        for unit in ("B","KB","MB","GB"):
-            if n < 1024: return f"{n:.1f}{unit}"
-            n /= 1024
-        return f"{n:.1f}TB"
 
     # ═══════════════════════════════════════════════════════════════════════
     #  v7.8 — BATCH A: SCRCPY PRO / PROFILER / APK BUILDER / APK RE
