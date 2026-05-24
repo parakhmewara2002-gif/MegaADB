@@ -12,12 +12,12 @@
 | | Count | Notes |
 |---|---|---|
 | **Total tabs** in original app | 91 (47 baseline + 44 added in v7.1-v7.17) | |
-| **Extracted to package** | 58 | `src/megaadb/tabs/*.py` |
-| **Remaining in main file** | **33** | Mixed batch |
-| **Main file lines** | 18,670 (was 28,164) | |
+| **Extracted to package** | 63 | `src/megaadb/tabs/*.py` |
+| **Remaining in main file** | **28** | Mixed batch |
+| **Main file lines** | 16,857 (was 28,164) | |
 
 ```
-Progress: █████████████████    64% of total tabs extracted
+Progress: ███████████████████  69% of total tabs extracted
 ```
 
 ---
@@ -152,20 +152,21 @@ git commit -m "refactor(phase-2B): extract <name> tab (<NEW_COUNT> of 91 — <PC
 
 ## 📋 Remaining 68 tabs (alphabetical)
 
-### Already extracted ✅ (58 tabs in `src/megaadb/tabs/`)
+### Already extracted ✅ (63 tabs in `src/megaadb/tabs/`)
 ai_pro, app_locker, auto_backup, automation, apk_builder, apk_re,
 autofix_center, backup_pro, backup_restore, battery, battery_lab,
-bridge, camera_pro, cmd_history, crash_analyzer, dashboard, device_farm,
-device_info, display, display_lab, exe_builder, forensics, game_booster,
-hardware_test, live_monitor, magisk_patcher, malware_scanner,
-mini_tools, mods_editor, multi_device, multi_transfer, net_monitor,
-network, network_suite, notes, notif_history, pdf_reports, performance,
+bridge, cam_mic_pc, camera_pro, cell_radar, cloud_remote, cmd_history,
+crash_analyzer, dashboard, dev_tools, device_farm, device_info, display,
+display_lab, exe_builder, forensics, game_booster, hardware_test,
+live_monitor, magisk_patcher, malware_scanner, mini_tools, mods_editor,
+mtk_brom, multi_device, multi_transfer, net_monitor, network,
+network_suite, notes, notif_history, pdf_reports, performance,
 permission_manager, phone_servers, photo_transfer, power_user, profiler,
 root_modules, scrcpy_pro, security, sms_backup_pro, sms_contacts,
 split_apk, stalkerware, storage_privacy, thermal, tutorial, tv_watch_iot,
 usb_mode_detector, web_remote, webhook, wifi_connect
 
-### Remaining ⏳ (33 tabs)
+### Remaining ⏳ (28 tabs)
 
 #### Original baseline (44 tabs from v7.0 — mostly small-medium, 50-200 lines each)
 
@@ -255,8 +256,8 @@ Start with **small + simple** tabs to build momentum, then tackle big complex on
 MegaADB's existing multi-provider `_ai_call`. Renamed mixin's version to
 `_aip_call` to avoid MRO collision.
 
-### Batch H (5 big new): ~2300 lines
-cell_radar, cam_mic_pc, dev_tools, cloud_remote, mtk_brom
+### Batch H (5 big new): ~2300 lines ✅ DONE
+~~cell_radar, cam_mic_pc, dev_tools, cloud_remote, mtk_brom~~
 
 ### Batch I (5 big new): ~2200 lines
 samsung_download, qualcomm_edl, auto_setup, disk_analyzer, repair_shop
@@ -379,5 +380,5 @@ file becomes a thin entry point (~200 lines).
 
 ---
 
-**Last updated**: 2026-05-24 — after 13 commits, 58 tabs extracted.
-**Latest commit**: `refactor(phase-2B): extract Batch G — 5 more tabs (58 of 91 — 64%)`
+**Last updated**: 2026-05-24 — after 14 commits, 63 tabs extracted.
+**Latest commit**: `refactor(phase-2B): extract Batch H — 5 more tabs (63 of 91 — 69%)`
