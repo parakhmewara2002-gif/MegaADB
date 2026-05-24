@@ -75,6 +75,21 @@ class BackupRestoreTabMixin(TabMixinBase):
     # ─────────────────────────────────────────
     #  BACKUP helpers
     # ─────────────────────────────────────────
+    def _full_backup(self):
+        """Full ADB backup (.ab file). Also called by power_user tab via MRO."""
+        dest = filedialog.asksaveasfilename(defaultextension=".ab", filetypes=[("Android Backup","*.ab")], initialfile="full_backup.ab")
+        if not dest: return
+        def _do():
+            self._start_prog(); self._log(self.backup_log,"📦 Full backup starting (confirm on phone!)…\n")
+            out,err,rc = self._adb(["backup","-all","-f",dest], timeout=600)
+            if rc == 0:
+                self._backup_write_checksum(dest)
+                self._log(self.backup_log,f"✅ Done! Checksum saved.\n", SUCCESS)
+            else:
+                self._log(self.backup_log,f"⚠ {err[:200]}\n", RED)
+            self._stop_prog()
+        threading.Thread(target=_do, daemon=True).start()
+
     def _backup_write_checksum(self, filepath):
         """Write SHA256 checksum of backup file beside it."""
         try:

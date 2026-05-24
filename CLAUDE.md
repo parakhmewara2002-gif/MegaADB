@@ -90,6 +90,7 @@ fallbacks). This means edits to either location won't break the other.
 | Phase 1 — Hygiene (git/license/docs/logging) | ✅ done | 100% |
 | Phase 2A — Foundation extract (6 modules) | ✅ done | 100% |
 | Phase 2B — Tab mixin extraction | ✅ done | **91 / 91 (100%)** |
+| Phase 2C — Helper extract (`_btn`, `_log_widget`, `_adb`, ...) | 🔄 in progress | **Tab-helper consolidation done; main = 4,127 lines** |
 | Phase 2C — Helper extract (`_btn`, `_log_widget`, `_adb`) | ⏳ pending | 0% |
 | Phase 3 — Tests + CI (pytest + GitHub Actions) | ⏳ pending | 0% |
 | Phase 4 — Distribution (.exe / .deb / installer) | ⏳ pending | 0% |
