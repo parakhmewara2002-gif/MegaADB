@@ -154,7 +154,7 @@ class ThermalTabMixin(TabMixinBase):
         w = c.winfo_width() or 800
         h = 120
         mx = max(self._th_history) * 1.2 or 100
-        for thresh, color, label in ((40, "#0a4", "warm"), (60, "#a80", "hot"), (80, "#a00", "critical")):
+        for thresh, color, _ in ((40, "#0a4", "warm"), (60, "#a80", "hot"), (80, "#a00", "critical")):
             y = int(h - (thresh / mx) * (h - 15))
             c.create_line(0, y, w, y, fill=color, dash=(2, 2))
             c.create_text(w - 50, y - 6, anchor="w", text=f"{thresh}°C",

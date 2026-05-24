@@ -124,7 +124,8 @@ class MiniToolsTabMixin(TabMixinBase):
         threading.Thread(target=_do, daemon=True).start()
 
     def _mn_strobe_start(self):
-        import threading, time as _time
+        import threading
+        import time as _time
         self._mn_strobe_running = True
         def _loop():
             while self._mn_strobe_running:
@@ -208,7 +209,6 @@ class MiniToolsTabMixin(TabMixinBase):
 
     def _mn_captive_redetect(self):
         def _do():
-            import time
             self._adb(["shell", "svc", "wifi", "disable"], timeout=8)
             time.sleep(1)
             self._adb(["shell", "svc", "wifi", "enable"], timeout=8)

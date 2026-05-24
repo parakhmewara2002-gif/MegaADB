@@ -555,7 +555,7 @@ Vivo locks (PD lock, demo lock, MDM) are hard to bypass.
                     pv = float(p)
                     total += pv
                     items.append((name.strip(), pv))
-                except: pass
+                except Exception: pass
         ts = datetime.now().strftime("%Y-%m-%d %H:%M")
         inv = f"""
 ═══════════════════════════════════════

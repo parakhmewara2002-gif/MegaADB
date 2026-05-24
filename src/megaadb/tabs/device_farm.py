@@ -67,7 +67,7 @@ class DeviceFarmTabMixin(TabMixinBase):
                 all_devs.append((s, f"ADB · {st}", GREEN if st == "device" else YELLOW))
             for s, m in fbs:
                 all_devs.append((s, f"FASTBOOT · {m}", BLUE))
-            for mk, vp, _, fn in specials:
+            for _, vp, __, fn in specials:
                 all_devs.append((vp, fn, ORANGE))
 
             def _ui():

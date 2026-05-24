@@ -303,7 +303,7 @@ class FilesProTabMixin(TabMixinBase):
                 # parse size to int
                 size_int = 0
                 try: size_int = int(size)
-                except: pass
+                except Exception: pass
                 entries.append((name, kind, size, date, perms[:10], size_int))
             # Sort
             sb = self.fp_sort_by.get()

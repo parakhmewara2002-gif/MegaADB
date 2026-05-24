@@ -181,7 +181,7 @@ class UsbModeDetectorTabMixin(TabMixinBase):
             rep.append(f"\nFastboot devices ({len(fb_devs)}):")
             for s, m in fb_devs: rep.append(f"  • {s} → {m}")
             rep.append(f"\nSpecial USB modes ({len(specials)}):")
-            for mk, vp, d, fn in specials:
+            for _, vp, d, fn in specials:
                 rep.append(f"  • [{vp}] {fn}  ({d or 'no description'})")
             text = "\n".join(rep)
             self.root.clipboard_clear()

@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING
 
 from megaadb.config import (
     BG, BG3, ENTRY_BG, PANEL,
-    BLUE, GREEN, RED, YELLOW, ORANGE, PURPLE, SUBTEXT, TEXT,
+    BLUE, GREEN, RED, YELLOW, SUBTEXT, TEXT,
     FONT, FONT_B, FONT_SM,
 )
 from megaadb.tabs._base import TabMixinBase
@@ -234,7 +234,7 @@ class AppsTabMixin(TabMixinBase):
         if not pkg: return
         def _do():
             out,_,_ = self._shell(f"dumpsys package {pkg} | grep -E 'permission|Permission' | grep -v 'declared|requested' | head -60")
-            perms,_,_ = self._shell(f"pm list permissions -g -u 2>/dev/null | head -40")
+            perms,_,_ = self._shell("pm list permissions -g -u 2>/dev/null | head -40")
             granted,_,_ = self._shell(f"dumpsys package {pkg} | grep 'granted=true' | head -40")
             result = f"=== Permissions for {pkg} ===\n\nGRANTED:\n{granted or '(none)'}\n\nALL DECLARED:\n{out or '(none)'}"
             self.root.after(0, lambda: self._show_popup(f"📋 {pkg} Permissions", result))
@@ -1040,7 +1040,7 @@ class AppsTabMixin(TabMixinBase):
                 with open(path, "w") as f:
                     f.write("\n".join(lines))
                 return path
-            except Exception as exc:
+            except Exception:
                 return None
 
         def _debloat_action(action):

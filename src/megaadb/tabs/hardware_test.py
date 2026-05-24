@@ -222,9 +222,9 @@ class HardwareTestTabMixin(TabMixinBase):
         def _do():
             self._start_prog()
             self._log(self.ht_log, "📡 Reading accel/gyro snapshot (move device for change)...\n", BLUE)
-            for label, key in (("Accelerometer","accelerometer"),
-                                ("Gyroscope","gyroscope"),
-                                ("Magnetic","magnetic_field")):
+            for label, _ in (("Accelerometer","accelerometer"),
+                              ("Gyroscope","gyroscope"),
+                              ("Magnetic","magnetic_field")):
                 out, _, _ = self._adb(["shell","dumpsys","sensorservice"], timeout=10)
                 m = re.search(rf"{label}.*?([+-]?\d+\.\d+).*?([+-]?\d+\.\d+).*?([+-]?\d+\.\d+)", out, re.S|re.I)
                 if m:

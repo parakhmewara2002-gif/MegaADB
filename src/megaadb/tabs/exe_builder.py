@@ -419,7 +419,7 @@ class ExeBuilderTabMixin(TabMixinBase):
                 key_pem  = os.path.join(cert_dir, "key.pem")
                 cert_pem = os.path.join(cert_dir, "cert.pem")
 
-                r1 = subprocess.run([
+                subprocess.run([
                     "openssl", "req", "-x509", "-newkey", "rsa:2048",
                     "-keyout", key_pem, "-out", cert_pem,
                     "-days", "3650", "-nodes",

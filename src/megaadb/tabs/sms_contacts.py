@@ -12,7 +12,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, filedialog, scrolledtext
 from typing import TYPE_CHECKING
 
-from megaadb.config import BG3, GREEN, YELLOW, TEXT
+from megaadb.config import BG3, YELLOW, TEXT
 from megaadb.tabs._base import TabMixinBase
 
 if TYPE_CHECKING:  # pragma: no cover
@@ -41,7 +41,7 @@ class SmsContactsTabMixin(TabMixinBase):
         # Permission helper row
         perm_row = tk.Frame(frame, bg="#0a0a1a", pady=4)
         perm_row.pack(fill="x", padx=4)
-        from megaadb.config import SUBTEXT, YELLOW
+        from megaadb.config import SUBTEXT
         tk.Label(perm_row, text="⚠ Contacts/SMS empty?", bg="#0a0a1a", fg=YELLOW, font=("Consolas",8)).pack(side="left", padx=6)
         self._btn(perm_row, "🔑 Grant READ_CONTACTS",
                   lambda: self._sc_grant_perm("android.permission.READ_CONTACTS"), "Y.TButton").pack(side="left", padx=2)

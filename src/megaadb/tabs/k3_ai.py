@@ -259,7 +259,8 @@ class K3AiTabMixin(TabMixinBase):
         return d
 
     def _k3_create_backup(self, reason="manual"):
-        import shutil, datetime
+        import shutil
+        import datetime
         fpath = _main_script_path()
         ts = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
         bname = f"MegaADB_backup_{ts}_{reason}.py"
@@ -299,7 +300,7 @@ class K3AiTabMixin(TabMixinBase):
             feat_name = re.sub(r"[^\w]", "_", self._k3_feat_entry.get().strip())[:30]
             bpath = self._k3_create_backup(reason=feat_name or "feature_insert")
 
-            with open(fpath, "r", encoding="utf-8") as f:
+            with open(fpath, encoding="utf-8") as f:
                 content = f.read()
 
             marker = "    # ═══════════════════════════════════════════════════════════\n    #  PHASE 3 FEATURES"
@@ -764,7 +765,8 @@ class K3AiTabMixin(TabMixinBase):
         self._k3_log_live("⏹ Monitor stopped.\n", "ok")
 
     def _k3_monitor_loop(self):
-        import subprocess, re
+        import subprocess
+        import re
         from megaadb.config import NO_WINDOW
         adb_path = getattr(self, "ADB_PATH", "adb")
         dev = getattr(self, "device_serial", None)
@@ -805,7 +807,6 @@ class K3AiTabMixin(TabMixinBase):
             is_err   = self._k3_filter_err.get()   and bool(ERR_RE.search(line))
 
             if is_crash:
-                tag = "crash"
                 # Extract package
                 m = PKG_RE.search(line)
                 if m: crash_pkg = m.group(1)

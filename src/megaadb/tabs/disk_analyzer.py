@@ -172,7 +172,7 @@ class DiskAnalyzerTabMixin(TabMixinBase):
                     parts = line.strip().split(None, 1)
                     if len(parts) != 2: continue
                     try: kb = int(parts[0])
-                    except: continue
+                    except Exception: continue
                     rows.append((parts[1], kb * 1024))
                 # Top-level immediate children of path only
                 children = []
@@ -197,7 +197,7 @@ class DiskAnalyzerTabMixin(TabMixinBase):
                     if is_dir:
                         cnt_out, _, _ = self._shell(f"find {child_path} -type f | wc -l", timeout=120)
                         try: fc = int(cnt_out.strip())
-                        except: fc = 0
+                        except Exception: fc = 0
                     else:
                         fc = 1
                     results.append((child_path, size, fc, is_dir))
@@ -249,7 +249,7 @@ class DiskAnalyzerTabMixin(TabMixinBase):
             parts = line.split("|", 2)
             if len(parts) != 3: continue
             try: sz = int(parts[0])
-            except: continue
+            except Exception: continue
             self.da_topfiles.insert("","end", values=(parts[2], self._fmt_bytes(sz), parts[1][:19]))
 
     def _da_render_extensions(self, raw):
@@ -258,7 +258,7 @@ class DiskAnalyzerTabMixin(TabMixinBase):
             parts = line.split("|", 1)
             if len(parts) != 2: continue
             try: sz = int(parts[0])
-            except: continue
+            except Exception: continue
             name = parts[1]
             if "." in name:
                 ext = "." + name.rsplit(".", 1)[1].lower()
@@ -429,7 +429,7 @@ class DiskAnalyzerTabMixin(TabMixinBase):
                 parts = line.split("|", 1)
                 if len(parts) == 2:
                     try: results.append((int(parts[0]), parts[1]))
-                    except: pass
+                    except Exception: pass
             results.sort(reverse=True)
             text = "\n".join(f"{self._fmt_bytes(s):>10}  {p}" for s, p in results[:50])
             self._show_popup(f"📥 Old downloads ({len(results)})", text or "(none)")

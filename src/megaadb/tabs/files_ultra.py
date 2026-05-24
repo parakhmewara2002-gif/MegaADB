@@ -706,7 +706,9 @@ class FilesUltraTabMixin(TabMixinBase):
             self._adb(["pull", path, local], timeout=120)
             # Spin a tiny HTTP server
             try:
-                import http.server, socketserver, socket
+                import http.server
+                import socketserver
+                import socket
                 os.chdir(share_dir)
                 port = 8765
                 # Reuse existing if started

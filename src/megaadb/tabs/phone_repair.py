@@ -105,7 +105,6 @@ class PhoneRepairTabMixin(TabMixinBase):
             run_btn.pack(anchor="w")
 
             # Hover effects
-            all_widgets = [outer, card, title_row, dot, name_lbl, desc_lbl, run_btn]
             def _enter(e, o=outer, c=card, tr=title_row, nl=name_lbl, dl=desc_lbl,
                        bn=border_h, hb=hover_bg, acc=accent):
                 o.config(bg=bn)
@@ -1651,7 +1650,8 @@ Brand-specific notes:
                 "df /data | tail -1 ; pm list packages -e 2>/dev/null | wc -l"
             )
             lines = out.splitlines()
-            import json, datetime
+            import json
+            import datetime
             baseline = {
                 "timestamp": datetime.datetime.now().isoformat(),
                 "model": lines[0].strip() if lines else "",
@@ -2680,7 +2680,7 @@ Brand-specific notes:
         tk.Label(d, text="⚠️  Only restore YOUR original IMEI. Illegal in many countries.",
                  bg=BG, fg=RED, font=FONT_SM).pack()
         f = tk.Frame(d, bg=BG); f.pack(pady=10)
-        for row, lbl, var_name in [(0,"IMEI 1 (15 digits):","e1"),(1,"IMEI 2 (optional):","e2")]:
+        for row, lbl, _ in [(0,"IMEI 1 (15 digits):","e1"),(1,"IMEI 2 (optional):","e2")]:
             tk.Label(f, text=lbl, bg=BG, fg=FG, font=FONT_SM).grid(row=row, column=0, sticky="e", padx=6, pady=3)
         e1 = tk.Entry(f, bg=ENTRY_BG, fg=FG, font=FONT_SM, width=22)
         e1.grid(row=0, column=1, padx=6, pady=3)

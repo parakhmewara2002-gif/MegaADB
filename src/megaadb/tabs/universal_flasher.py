@@ -239,7 +239,7 @@ class UniversalFlasherTabMixin(TabMixinBase):
         return meta
 
     def _uf_inspect_dir(self, d):
-        files = {f for f in os.listdir(d)}
+        files = set(os.listdir(d))
         # Lowercase set for matching
         lowf = {f.lower() for f in files}
         if "scatter.txt" in lowf or any("scatter" in f for f in lowf):
@@ -528,7 +528,7 @@ class UniversalFlasherTabMixin(TabMixinBase):
 
         self._uf_plan = steps
         # Render
-        txt = "📋 Plan ({} steps):\n".format(len(steps))
+        txt = f"📋 Plan ({len(steps)} steps):\n"
         for i, (_, desc) in enumerate(steps, 1):
             txt += f"  {i}. {desc}\n"
         self.uf_plan_var.set(txt)
@@ -574,9 +574,9 @@ class UniversalFlasherTabMixin(TabMixinBase):
                     import threading as _threading
                     _event = _threading.Event()
                     _resp = [False]
-                    def _ask_main():
-                        _resp[0] = messagebox.askyesno("⚠","Step failed. Continue with next steps?")
-                        _event.set()
+                    def _ask_main(_r=_resp, _ev=_event):
+                        _r[0] = messagebox.askyesno("⚠","Step failed. Continue with next steps?")
+                        _ev.set()
                     self.root.after(0, _ask_main)
                     _event.wait()
                     if not _resp[0]:

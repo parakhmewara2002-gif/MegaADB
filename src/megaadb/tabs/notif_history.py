@@ -10,7 +10,7 @@ import tkinter as tk
 from tkinter import ttk, messagebox, filedialog, simpledialog
 from typing import TYPE_CHECKING
 
-from megaadb.config import BG, BG3, BLUE, GREEN, RED, YELLOW, SUBTEXT, FONT_SM, FONT_BIG
+from megaadb.config import BG, BG3, BLUE, GREEN, YELLOW, SUBTEXT, FONT_SM, FONT_BIG
 from megaadb.tabs._base import TabMixinBase
 
 if TYPE_CHECKING:  # pragma: no cover
