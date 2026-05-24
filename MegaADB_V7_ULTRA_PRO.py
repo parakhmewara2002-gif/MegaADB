@@ -21,6 +21,7 @@ try:
     from megaadb.ui.adb_core import AdbCoreMixin
     from megaadb.ui.theme import ThemeMixin
     from megaadb.ui.tools import UtilToolsMixin
+    from megaadb.ui.icons import IconsMixin
     from megaadb.ai.core import AiCoreMixin
     from megaadb.autofix import AutofixMixin
     from megaadb.state import StateMixin
@@ -137,6 +138,8 @@ except ImportError:
     class StateMixin:              # type: ignore
         pass
     class UtilToolsMixin:          # type: ignore
+        pass
+    class IconsMixin:              # type: ignore
         pass
     class TutorialTabMixin:        # type: ignore
         pass
@@ -494,6 +497,7 @@ class MegaADB(
     ThemeMixin,
     StateMixin,
     UtilToolsMixin,
+    IconsMixin,
     # Phase 2B tab mixins (91 extracted)
     TutorialTabMixin,
     DisplayLabTabMixin,
@@ -1109,10 +1113,31 @@ class MegaADB(
     # ─────────────────────────────────────────
     #  PHASE 4: LAZY TAB SYSTEM
     # ─────────────────────────────────────────
+    def _builder_tab_name(self, builder_fn):
+        """Extract the tab category name from a `_tab_<name>` builder method."""
+        name = getattr(builder_fn, "__name__", "")
+        if name.startswith("_tab_"):
+            return name[5:]
+        if name.startswith("tab_"):
+            return name[4:]
+        return name.lstrip("_")
+
+    def _apply_tab_icon(self, tab_id, builder_fn):
+        """Set the category PhotoImage on `tab_id`. Safe no-op if loader missing."""
+        if not hasattr(self, "_get_tab_icon"):
+            return
+        try:
+            icon = self._get_tab_icon(self._builder_tab_name(builder_fn))
+            if icon is not None:
+                self.nb.tab(tab_id, image=icon, compound=tk.LEFT)
+        except Exception:
+            pass
+
     def _add_lazy_tab(self, label, builder_fn):
         """Add a placeholder tab. Content is built on first click."""
         frame = ttk.Frame(self.nb, style="Dark.TFrame")
         self.nb.add(frame, text=label)
+        self._apply_tab_icon(str(frame), builder_fn)
         tk.Label(frame, text=f"⏳  Loading {label}...",
                  bg=BG, fg=SUBTEXT, font=FONT_SM).pack(expand=True)
         self._lazy_tabs[str(frame)] = (builder_fn, label, False)
@@ -1132,6 +1157,8 @@ class MegaADB(
                     new_tab = tabs[-1]              # builder just appended it
                     # Move it to original index
                     self.nb.insert(tab_index, new_tab)
+                    # Builder's own nb.add() didn't know about the icon — re-apply it.
+                    self._apply_tab_icon(new_tab, builder_fn)
                     self.nb.select(tab_index)
                     self._lazy_tabs[new_tab] = (builder_fn, label, True)
                     del self._lazy_tabs[current]
