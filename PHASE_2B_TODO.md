@@ -12,12 +12,12 @@
 | | Count | Notes |
 |---|---|---|
 | **Total tabs** in original app | 91 (47 baseline + 44 added in v7.1-v7.17) | |
-| **Extracted to package** | 71 | `src/megaadb/tabs/*.py` |
-| **Remaining in main file** | **20** | Mixed batch |
-| **Main file lines** | 12,314 (was 28,164) | |
+| **Extracted to package** | 72 | `src/megaadb/tabs/*.py` |
+| **Remaining in main file** | **19** | Mixed batch |
+| **Main file lines** | 11,451 (was 28,164) | |
 
 ```
-Progress: █████████████████████░  78% of total tabs extracted
+Progress: █████████████████████░  79% of total tabs extracted
 ```
 
 ---
@@ -380,5 +380,5 @@ file becomes a thin entry point (~200 lines).
 
 ---
 
-**Last updated**: 2026-05-24 — after 18 commits, 71 tabs extracted.
-**Latest commit**: `refactor(phase-2B): extract universal_flasher tab (71 of 91 — 78%)`
+**Last updated**: 2026-05-24 — after 19 commits, 72 tabs extracted.
+**Latest commit**: `refactor(phase-2B): extract files_ultra tab (72 of 91 — 79%)`
