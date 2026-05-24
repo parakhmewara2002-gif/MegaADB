@@ -80,6 +80,7 @@ class StalkerwareTabMixin(TabMixinBase):
 
     def _sw_scan(self):
         def _do():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.DUMP"], timeout=8)
             self._start_prog()
             self._log(self.sw_log, "🕵 Stalkerware scan starting...\n\n", BLUE)
             out, _, _ = self._adb(["shell", "pm", "list", "packages", "-a"], timeout=15)
@@ -146,8 +147,12 @@ class StalkerwareTabMixin(TabMixinBase):
         self._log(self.sw_log, (out + "\n" + (out2[:1500] if out2 else "")), YELLOW)
 
     def _sw_admin_scan(self):
-        threading.Thread(target=lambda: (self._start_prog(), self._sw_admin_scan_inner(), self._stop_prog()),
-                          daemon=True).start()
+        def _do():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.DUMP"], timeout=8)
+            self._start_prog()
+            self._sw_admin_scan_inner()
+            self._stop_prog()
+        threading.Thread(target=_do, daemon=True).start()
 
     def _sw_proc_scan(self):
         def _do():

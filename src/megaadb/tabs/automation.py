@@ -111,6 +111,7 @@ class AutomationTabMixin(TabMixinBase):
         self._log(self.au_log, "▶ Automation engine started\n", GREEN)
 
         def _loop():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.BATTERY_STATS"], timeout=8)
             last_battery = None
             last_charging = None
             tick = 0

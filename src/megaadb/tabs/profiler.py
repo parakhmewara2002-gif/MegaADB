@@ -118,6 +118,7 @@ class ProfilerTabMixin(TabMixinBase):
         pkg = self.pf_pkg.get().strip()
 
         def _do():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.BATTERY_STATS"], timeout=8)
             out, _, _ = self._adb(["shell", "dumpsys", "batterystats", pkg], timeout=30)
             self._log(self.pf_log, f"🔋 Battery for {pkg}:\n{(out or '')[:4000]}\n", YELLOW)
         threading.Thread(target=_do, daemon=True).start()

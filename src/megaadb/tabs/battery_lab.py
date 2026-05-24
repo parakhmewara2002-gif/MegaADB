@@ -50,6 +50,7 @@ class BatteryLabTabMixin(TabMixinBase):
         self._bl_live_running = True
 
         def _loop():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.BATTERY_STATS"], timeout=8)
             while self._bl_live_running:
                 out, _, _ = self._adb(["shell", "dumpsys", "battery"], timeout=8)
                 lvl = re.search(r"level:\s*(\d+)", out or "")
@@ -137,6 +138,7 @@ class BatteryLabTabMixin(TabMixinBase):
 
     def _bl_drain_per_app(self):
         def _do():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.BATTERY_STATS"], timeout=8)
             out, _, _ = self._adb(["shell", "dumpsys", "batterystats", "--charged"], timeout=30)
             self._show_popup("📊 Battery drain per app", (out or "")[:8000])
         threading.Thread(target=_do, daemon=True).start()

@@ -111,8 +111,11 @@ class TvWatchIotTabMixin(TabMixinBase):
         self._log(self.tvw_log, f"📸 {dest}\n", GREEN)
 
     def _tvw_watch_battery(self):
-        out, _, _ = self._adb(["shell", "dumpsys", "battery"], timeout=10)
-        self._log(self.tvw_log, "🔋 Watch:\n" + (out or "") + "\n", BLUE)
+        def _do():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.BATTERY_STATS"], timeout=8)
+            out, _, _ = self._adb(["shell", "dumpsys", "battery"], timeout=10)
+            self._log(self.tvw_log, "🔋 Watch:\n" + (out or "") + "\n", BLUE)
+        threading.Thread(target=_do, daemon=True).start()
 
     def _tvw_watch_hr(self):
         out, _, _ = self._shell("dumpsys sensorservice | grep -i heart", timeout=15)

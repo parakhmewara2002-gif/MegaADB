@@ -411,6 +411,7 @@ class UniversalFlasherTabMixin(TabMixinBase):
     # ─── device detection ───
     def _uf_detect_device(self):
         def _do():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.BATTERY_STATS"], timeout=8)
             adb = self._detect_adb_devices()
             fb = self._detect_fastboot_devices()
             sp = self._usb_detect_special_modes()

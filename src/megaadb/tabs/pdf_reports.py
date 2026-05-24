@@ -90,6 +90,7 @@ class PdfReportsTabMixin(TabMixinBase):
     def _rpt_collect(self):
         if not self._require_device(): return
         def _do():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.BATTERY_STATS"], timeout=8)
             self._start_prog()
             self.pdf_report_data = {}
             self._log(self.rpt_log, "📊 Collecting device data...\n", GREEN)

@@ -344,6 +344,7 @@ class HardwareTestTabMixin(TabMixinBase):
     def _ht_bluetooth_info(self):
         def _do():
             self._start_prog()
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.BLUETOOTH_SCAN"], timeout=8)
             out, _, _ = self._adb(["shell","dumpsys","bluetooth_manager"], timeout=15)
             lines = (out or "").splitlines()
             keep = [l for l in lines if any(k in l for k in ("address","state","scan","name","Adapter","enabled"))][:60]
@@ -354,6 +355,7 @@ class HardwareTestTabMixin(TabMixinBase):
     def _ht_battery_health(self):
         def _do():
             self._start_prog()
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.BATTERY_STATS"], timeout=8)
             out, _, _ = self._adb(["shell","dumpsys","battery"], timeout=10)
             self._log(self.ht_log, "🔋 Battery:\n" + (out or "(empty)") + "\n", GREEN)
             for prop in ("ro.product.battery.capacity","persist.vendor.bat_health",

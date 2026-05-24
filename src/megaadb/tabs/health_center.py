@@ -51,6 +51,7 @@ class HealthCenterTabMixin(TabMixinBase):
     def _health_battery(self):
         def _do():
             self._start_prog()
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.BATTERY_STATS"], timeout=8)
             self._log(self.health_log,"\n🔋 BATTERY HEALTH\n"+"="*40+"\n",GREEN)
             out,_,_ = self._adb(["shell","dumpsys battery"],timeout=10)
             for line in out.splitlines():

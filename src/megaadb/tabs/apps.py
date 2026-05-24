@@ -244,6 +244,7 @@ class AppsTabMixin(TabMixinBase):
         pkg = self._get_sel_pkg()
         if not pkg: return
         def _do():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.BATTERY_STATS"], timeout=8)
             out,_,_ = self._shell(f"dumpsys batterystats --charged {pkg} 2>/dev/null | head -80")
             if not out or len(out.strip()) < 10:
                 out,_,_ = self._shell(f"dumpsys batterystats | grep -A 5 '{pkg}' | head -40")
@@ -256,6 +257,7 @@ class AppsTabMixin(TabMixinBase):
         pkg = self._get_sel_pkg()
         if not pkg: return
         def _do():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.DUMP"], timeout=8)
             uid_out,_,_ = self._shell(f"dumpsys package {pkg} | grep 'userId=' | head -3")
             uid = ""
             for ln in uid_out.splitlines():

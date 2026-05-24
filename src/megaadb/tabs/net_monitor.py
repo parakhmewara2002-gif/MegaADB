@@ -75,6 +75,7 @@ class NetMonitorTabMixin(TabMixinBase):
 
     def _nm_refresh(self):
         def _do():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.DUMP"], timeout=8)
             out, _, _ = self._adb(["shell","cat","/sys/class/net/wlan0/statistics/rx_bytes",
                                     ";echo;cat /sys/class/net/wlan0/statistics/tx_bytes"], timeout=10)
             parts = (out or "").split()

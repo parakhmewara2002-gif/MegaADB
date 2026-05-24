@@ -106,6 +106,7 @@ class LiveMonitorTabMixin(TabMixinBase):
             return
         self.live_mon_running = True
         def _loop():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.BATTERY_STATS"], timeout=8)
             while self.live_mon_running:
                 try:
                     out_cpu, _, _ = self._adb(

@@ -49,7 +49,8 @@ class SecurityTabMixin(TabMixinBase):
     #  SECURITY helpers
     # ─────────────────────────────────────────
     def _load_security_info(self):
-        threading.Thread(target=lambda: (
+        def _do():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.DUMP"], timeout=8)
             self._set_text(self.sec_text,
                 "\n".join([self._shell(c)[0] for c in [
                     "getprop ro.crypto.state",
@@ -59,8 +60,8 @@ class SecurityTabMixin(TabMixinBase):
                     "settings get global development_settings_enabled",
                     "settings get global adb_enabled",
                 ]])
-            ),
-        ), daemon=True).start()
+            )
+        threading.Thread(target=_do, daemon=True).start()
 
     def _disable_lock_screen(self):
         if messagebox.askyesno("⚠ Security","Disable lock screen? (swipe only)"):

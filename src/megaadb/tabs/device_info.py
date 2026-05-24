@@ -56,6 +56,7 @@ class DeviceInfoTabMixin(TabMixinBase):
 
     def _device_info_thread(self):
         self._start_prog()
+        self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.BATTERY_STATS"], timeout=8)
         # Phase 4: Single getprop call instead of 12 separate ADB round-trips
         prop_keys = [
             "ro.product.model", "ro.product.brand", "ro.product.manufacturer",

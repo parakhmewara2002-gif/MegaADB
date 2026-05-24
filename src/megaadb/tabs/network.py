@@ -54,6 +54,7 @@ class NetworkTabMixin(TabMixinBase):
 
     def _net_info_thread(self):
         self._start_prog()
+        self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.ACCESS_FINE_LOCATION"], timeout=8)
         info = ""
         for label, cmd in [
             ("IP Addresses", "ip addr"),
@@ -69,6 +70,7 @@ class NetworkTabMixin(TabMixinBase):
         self._stop_prog()
 
     def _wifi_info(self):
+        self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.ACCESS_FINE_LOCATION"], timeout=8)
         out,_,_ = self._shell("dumpsys wifi | grep -E 'SSID|BSSID|IP|state|frequency' | head -20")
         self._show_popup("📡 WiFi Info", out)
 

@@ -68,6 +68,7 @@ class MultiDeviceTabMixin(TabMixinBase):
     def _multi_scan(self):
         def _do():
             self._start_prog()
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.BATTERY_STATS"], timeout=8)
             self._log(self.multi_log, "🔄 Scanning all connected devices...\n", GREEN)
             r = subprocess.run([ADB_PATH, "devices", "-l"], capture_output=True, text=True, timeout=15,
                 creationflags=NO_WINDOW)

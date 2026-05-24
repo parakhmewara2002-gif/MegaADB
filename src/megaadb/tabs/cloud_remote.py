@@ -321,6 +321,7 @@ WebDAV, pCloud, Yandex, Backblaze B2, and 40+ more.
             out, _, _ = self._adb(["devices"], timeout=10)
             return "📱 Devices:\n" + out
         if text == "/battery":
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.BATTERY_STATS"], timeout=8)
             out, _, _ = self._adb(["shell","dumpsys","battery"], timeout=10)
             return "🔋 Battery:\n" + out[:2000]
         if text == "/reboot":

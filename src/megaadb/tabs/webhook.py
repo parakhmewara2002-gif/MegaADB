@@ -84,6 +84,7 @@ class WebhookTabMixin(TabMixinBase):
         self._log(self.wh_log, "▶ Watcher started\n", GREEN)
 
         def _loop():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.BATTERY_STATS"], timeout=8)
             last_battery = None
             last_charging = None
             last_devices = set()

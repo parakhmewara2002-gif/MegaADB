@@ -186,6 +186,8 @@ class DashboardTabMixin(TabMixinBase):
                 self.dash_after_id = self.root.after(self.dash_interval.get()*1000, self._dash_update)
 
         def _do():
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.BATTERY_STATS"], timeout=8)
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.ACCESS_FINE_LOCATION"], timeout=8)
             r = _fetch()
             self.root.after(0, lambda: _upd(r))
         threading.Thread(target=_do, daemon=True).start()

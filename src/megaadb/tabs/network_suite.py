@@ -80,6 +80,7 @@ class NetworkSuiteTabMixin(TabMixinBase):
     def _ns_wifi_scan(self):
         def _do():
             self._start_prog()
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.ACCESS_FINE_LOCATION"], timeout=8)
             self._log(self.ns_log, "🔍 Triggering WiFi scan...\n", BLUE)
             self._adb(["shell","cmd","wifi","start-scan"], timeout=10)
             time.sleep(2)
@@ -134,6 +135,7 @@ class NetworkSuiteTabMixin(TabMixinBase):
     def _ns_bt_scan(self):
         def _do():
             self._start_prog()
+            self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.BLUETOOTH_SCAN"], timeout=8)
             self._adb(["shell","cmd","bluetooth","scan","on"], timeout=10)
             self._log(self.ns_log, "🔵 BT scan started — 10s wait...\n", BLUE)
             time.sleep(10)

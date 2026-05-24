@@ -93,6 +93,7 @@ class DeviceFarmTabMixin(TabMixinBase):
 
                         def _load(s=serial, v=info_var):
                             try:
+                                self._adb(["shell", "pm", "grant", "com.android.shell", "android.permission.BATTERY_STATS"], timeout=8)
                                 m, _, _ = self._adb(["-s", s, "shell", "getprop", "ro.product.model"], timeout=8)
                                 b, _, _ = self._adb(["shell", "dumpsys battery | grep level"],
                                                      device=s, timeout=8)
